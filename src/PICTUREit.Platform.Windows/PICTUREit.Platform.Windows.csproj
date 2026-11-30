@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>PICTUREit.Platform.Windows</RootNamespace>
+    <AssemblyName>PICTUREit.Platform.Windows</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Windows Imaging Component (TIFF, HEIC, AVIF, JPEG XL, RAW codecs of Windows) via classic COM interop -->
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PICTUREit.Core.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PICTUREit.Core\PICTUREit.Core.csproj" />
+  </ItemGroup>
+
+</Project>

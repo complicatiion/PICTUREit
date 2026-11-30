@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>PICTUREit.Codecs.Magick</RootNamespace>
+    <AssemblyName>PICTUREit.Codecs.Magick</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PICTUREit.Core\PICTUREit.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- ImageMagick 7 (Q16, HDRI: float pixels for EXR/HDR) – PSD, XCF, SVG, JPEG 2000, EXR, HEIC/AVIF/JXL/RAW fallback … -->
+    <PackageReference Include="Magick.NET-Q16-HDRI-x64" />
+  </ItemGroup>
+
+</Project>
