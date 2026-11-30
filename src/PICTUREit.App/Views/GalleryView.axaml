@@ -1,0 +1,265 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PICTUREit.App.ViewModels"
+             xmlns:ctl="using:PICTUREit.App.Controls"
+             xmlns:beh="using:PICTUREit.App.Behaviors"
+             x:Class="PICTUREit.App.Views.GalleryView"
+             x:DataType="vm:GalleryViewModel">
+  <UserControl.Styles>
+    <Style Selector="Button.crumb">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="Height" Value="30" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.crumb:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BrushSurfaceHover}" />
+    </Style>
+    <Style Selector="ToggleButton.typepill">
+      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="12,0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Background" Value="{DynamicResource BrushSurface}" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="ToggleButton.typepill:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BrushAccentFill}" />
+      <Setter Property="Foreground" Value="{DynamicResource BrushOnAccent}" />
+    </Style>
+    <Style Selector="Border.badge">
+      <Setter Property="Background" Value="{DynamicResource BrushOverlay}" />
+      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="Padding" Value="8,2" />
+      <Setter Property="Margin" Value="32,6,32,0" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <Style Selector="Border.tile:pointerover Border.badge, Border.tile.selected Border.badge">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <!-- Round check mark top left: click selects the picture (grey = not selected, accent = selected) -->
+    <Style Selector="Border.selcheck">
+      <Setter Property="Width" Value="22" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="CornerRadius" Value="11" />
+      <Setter Property="Margin" Value="6" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Background" Value="#73000000" />
+      <Setter Property="BorderBrush" Value="#B3FFFFFF" />
+      <Setter Property="BorderThickness" Value="1.5" />
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Border.selcheck PathIcon">
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="12" />
+      <Setter Property="Foreground" Value="#80FFFFFF" />
+    </Style>
+    <Style Selector="Border.selcheck:pointerover">
+      <Setter Property="BorderBrush" Value="White" />
+    </Style>
+    <Style Selector="Border.selcheck:pointerover PathIcon">
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Border.tile:pointerover Border.selcheck, ListBox.selecting Border.selcheck, Border.selcheck.checked">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Border.selcheck.checked">
+      <Setter Property="Background" Value="{DynamicResource BrushAccent}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BrushAccent}" />
+    </Style>
+    <Style Selector="Border.selcheck.checked PathIcon">
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <!-- Narrow window: the selection bar shows icons only (tooltips keep the names) -->
+    <Style Selector="Border.bottompanel.compact ctl|IconLabel /template/ TextBlock">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <!-- Selection bar: compact buttons so all of them fit next to each other -->
+    <Style Selector="Border.bottompanel Button.std">
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Padding" Value="12,0" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+    <!-- Toolbar: breadcrumb left, search centred, sort and size right (all 32 px high) -->
+    <Border DockPanel.Dock="Top" Classes="bar" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="0,0,0,1" Padding="12,8">
+      <Panel>
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+        <StackPanel x:Name="LeftTools" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" ClipToBounds="True">
+          <Button Classes="icon" Command="{Binding GoHomeCommand}" IsVisible="{Binding HasHome}" ToolTip.Tip="{Binding HomeTip}" Height="32">
+            <PathIcon Data="{StaticResource IconImageMultipleOutline}" />
+          </Button>
+          <Button Classes="icon" Command="{Binding GoUpCommand}" IsEnabled="{Binding CanGoUp}" ToolTip.Tip="{DynamicResource TipFolderUp}" Height="32">
+            <PathIcon Data="{StaticResource IconFolderArrowUpOutline}" />
+          </Button>
+          <ItemsControl ItemsSource="{Binding Crumbs}" VerticalAlignment="Center">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:Crumb">
+                <StackPanel Orientation="Horizontal">
+                  <PathIcon Data="{StaticResource IconChevronRight}" Width="12" Height="12" Foreground="{DynamicResource BrushTextSecondary}" VerticalAlignment="Center" />
+                  <Button Classes="crumb" Content="{Binding Name}" Command="{Binding $parent[ItemsControl].((vm:GalleryViewModel)DataContext).OpenCrumbCommand}" CommandParameter="{Binding}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border Classes="pill" VerticalAlignment="Center" Margin="8,0,0,0">
+            <TextBlock Text="{Binding SummaryText}" />
+          </Border>
+        </StackPanel>
+
+        <StackPanel x:Name="RightTools" Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" HorizontalAlignment="Right">
+          <Button Classes="icon" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).StartSlideshowCommand}" ToolTip.Tip="{DynamicResource TipSlideshow}" Height="32">
+            <PathIcon Data="{StaticResource IconSlideshow}" />
+          </Button>
+          <ToggleButton Classes="icon accentfill" Command="{Binding ToggleSelectAllCommand}" IsChecked="{Binding AllSelected, Mode=OneWay}"
+                        ToolTip.Tip="{DynamicResource TipSelectAll}" Height="32">
+            <PathIcon Data="{StaticResource IconSelectAll}" />
+          </ToggleButton>
+          <ComboBox ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}" Width="160" Height="32" ToolTip.Tip="{DynamicResource TipSort}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:IChoice">
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <!-- Arrow up = ascending, arrow down = descending -->
+          <Button Classes="icon" Command="{Binding ToggleSortDirectionCommand}" ToolTip.Tip="{Binding SortDirectionTip}" Height="32">
+            <Panel>
+              <PathIcon Data="{StaticResource IconArrowUp}" IsVisible="{Binding !SortDescending}" />
+              <PathIcon Data="{StaticResource IconArrowDown}" IsVisible="{Binding SortDescending}" />
+            </Panel>
+          </Button>
+          <Border Classes="divider" Height="22" />
+          <Button Classes="icon" Command="{Binding NextTilePresetCommand}" ToolTip.Tip="{Binding TilePresetTip}" Height="32">
+            <PathIcon Data="{StaticResource IconImageSizeSelectLarge}" />
+          </Button>
+          <Slider beh:SliderWheel.IsEnabled="True" Minimum="96" Maximum="320" Value="{Binding TileSize}" Width="130" TickFrequency="16" IsSnapToTickEnabled="True" VerticalAlignment="Center" Margin="0,0,4,0" />
+        </StackPanel>
+      </Grid>
+      <!-- Search: centred in the bar; the width shrinks in code when the sides need the space -->
+      <TextBox x:Name="SearchBox" Classes="std clearButton" Watermark="{DynamicResource GalSearch}" Text="{Binding Search}" Height="32" Width="280"
+               HorizontalAlignment="Center" VerticalAlignment="Center" />
+      </Panel>
+    </Border>
+
+    <!-- Type filter pills -->
+    <Border DockPanel.Dock="Top" IsVisible="{Binding HasTypes}" Padding="12,8,12,0">
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <PathIcon Data="{StaticResource IconFilterVariant}" Width="16" Height="16" Foreground="{DynamicResource BrushTextSecondary}" VerticalAlignment="Center" Margin="0,0,4,0" />
+        <ItemsControl ItemsSource="{Binding Types}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:TypeFilter">
+              <ToggleButton Classes="typepill" Content="{Binding Name}" IsChecked="{Binding IsActive}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+
+    <!-- Selection bar -->
+    <Border x:Name="SelectionBar" DockPanel.Dock="Bottom" Classes="bar bottompanel" IsVisible="{Binding HasSelection}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="0,1,0,0" Padding="12,8">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Border Classes="pill accent" VerticalAlignment="Center" Padding="12,4">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <PathIcon Data="{StaticResource IconCheckboxMultipleMarkedOutline}" />
+            <TextBlock Text="{Binding SelectionText}" />
+          </StackPanel>
+        </Border>
+        <StackPanel x:Name="SelectionButtons" Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="12,0,0,0">
+          <Button Classes="std" Command="{Binding SelectNoneCommand}" ToolTip.Tip="{DynamicResource BtnSelectNone}">
+            <ctl:IconLabel Icon="{StaticResource IconSelectionOff}" Text="{DynamicResource GalBtnNone}" />
+          </Button>
+          <Button Classes="std" Command="{Binding RenameCommand}" IsEnabled="{Binding IsSingleSelection}" ToolTip.Tip="{DynamicResource BtnRename}">
+            <ctl:IconLabel Icon="{StaticResource IconRenameOutline}" Text="{DynamicResource BtnRename}" />
+          </Button>
+          <Button Classes="std" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).EditSelectedCommand}" IsEnabled="{Binding IsSingleSelection}" ToolTip.Tip="{DynamicResource TipEdit}">
+            <ctl:IconLabel Icon="{StaticResource IconImageEditOutline}" Text="{DynamicResource GalBtnEdit}" />
+          </Button>
+          <Button Classes="std" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ConvertCommand}" ToolTip.Tip="{DynamicResource BtnConvert}">
+            <ctl:IconLabel Icon="{StaticResource IconSwapHorizontal}" Text="{DynamicResource BtnConvert}" />
+          </Button>
+          <Button Classes="std" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).BatchCommand}" ToolTip.Tip="{DynamicResource TipBatch}">
+            <ctl:IconLabel Icon="{StaticResource IconContentPaste}" Text="{DynamicResource GalBtnPaste}" />
+          </Button>
+          <Button Classes="std" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CollageCommand}" ToolTip.Tip="{DynamicResource TipCollage}">
+            <ctl:IconLabel Icon="{StaticResource IconCollage}" Text="{DynamicResource BtnCollage}" />
+          </Button>
+          <Button Classes="std" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).StartSlideshowCommand}" ToolTip.Tip="{DynamicResource TipSlideshow}">
+            <ctl:IconLabel Icon="{StaticResource IconSlideshow}" Text="{DynamicResource GalBtnSlideshow}" />
+          </Button>
+          <Button Classes="std" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CopyToCommand}" ToolTip.Tip="{DynamicResource BtnCopyTo}">
+            <ctl:IconLabel Icon="{StaticResource IconFolderPlusOutline}" Text="{DynamicResource GalBtnCopy}" />
+          </Button>
+          <Button Classes="std" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).MoveToCommand}" ToolTip.Tip="{DynamicResource BtnMoveTo}">
+            <ctl:IconLabel Icon="{StaticResource IconFolderMoveOutline}" Text="{DynamicResource GalBtnMove}" />
+          </Button>
+          <Button Classes="std danger" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).DeleteCommand}" ToolTip.Tip="{DynamicResource BtnDelete}">
+            <ctl:IconLabel Icon="{StaticResource IconDeleteOutline}" Text="{DynamicResource BtnDelete}" />
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Virtualized rows of tiles (tile width fills the row exactly) -->
+    <ListBox x:Name="RowsList" Classes="rows" Classes.selecting="{Binding HasSelection}" ItemsSource="{Binding Rows}" Padding="12,10" SelectionMode="Single"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+      <ListBox.ItemsPanel>
+        <ItemsPanelTemplate>
+          <VirtualizingStackPanel />
+        </ItemsPanelTemplate>
+      </ListBox.ItemsPanel>
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:GalleryRow">
+          <ItemsControl ItemsSource="{Binding Items}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="8" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:GalleryItem">
+                <Border Classes="tile" Classes.selected="{Binding IsSelected}" Classes.current="{Binding IsCurrent}"
+                        Width="{Binding $parent[ListBox].((vm:GalleryViewModel)DataContext).TileWidth}"
+                        Height="{Binding $parent[ListBox].((vm:GalleryViewModel)DataContext).TileHeight}"
+                        Margin="0,0,0,8" Tag="{Binding}" PointerPressed="OnTilePressed" PointerMoved="OnTileMoved" PointerEntered="OnTileEntered"
+                        DoubleTapped="OnTileDoubleTapped" ToolTip.Tip="{Binding Name}">
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Name}" TextTrimming="CharacterEllipsis" Classes="small" Margin="2,6,2,0" HorizontalAlignment="Center" />
+                    <Panel>
+                      <ctl:ThumbImage Path="{Binding Path}" IsVisible="{Binding IsImage}"
+                                      DecodeSize="{Binding $parent[ListBox].((vm:GalleryViewModel)DataContext).DecodeSize}" />
+                      <Border IsVisible="{Binding IsFolder}" Background="{DynamicResource BrushSurface}" CornerRadius="6">
+                        <PathIcon Data="{StaticResource IconFolderOutline}" Width="48" Height="48" Foreground="{DynamicResource BrushAccentText}" />
+                      </Border>
+                      <Border Classes="badge" IsVisible="{Binding IsImage}">
+                        <TextBlock Text="{Binding Badge}" FontSize="11" Foreground="White" TextTrimming="CharacterEllipsis" />
+                      </Border>
+                      <Border Classes="selcheck" Classes.checked="{Binding IsSelected}" IsVisible="{Binding IsImage}" ToolTip.Tip="{DynamicResource TipSelectTile}">
+                        <PathIcon Data="{StaticResource IconCheck}" />
+                      </Border>
+                    </Panel>
+                  </DockPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

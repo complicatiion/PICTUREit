@@ -1,0 +1,1571 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PICTUREit.App.ViewModels"
+             xmlns:ctl="using:PICTUREit.App.Controls"
+             x:Class="PICTUREit.App.Views.EditView"
+             x:DataType="vm:EditViewModel">
+  <UserControl.Styles>
+    <Style Selector="Grid.sliderhead">
+      <Setter Property="Margin" Value="0,8,0,0" />
+    </Style>
+    <Style Selector="Grid.sliderhead > TextBlock.value">
+      <Setter Property="Foreground" Value="{DynamicResource BrushTextSecondary}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="Slider">
+      <Setter Property="Margin" Value="0,-4,0,0" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid ColumnDefinitions="*,340">
+
+    <!-- ============================================================ Preview -->
+    <Grid Grid.Column="0">
+      <ctl:ImageCanvas x:Name="Canvas" Source="{Binding DisplaySource}" LogicalImageSize="{Binding DisplaySize}" ShowCheckerboard="True" />
+      <ctl:CropOverlay x:Name="Overlay" IsVisible="{Binding IsCropTab}"
+                       ImageRect="{Binding #Canvas.ImageRect}" ImageSize="{Binding PreviewLogicalSize}"
+                       Angle="{Binding Straighten}" Crop="{Binding CropRect}" Aspect="{Binding AspectValue}"
+                       ShowGrid="{Binding ShowGrid}" Accent="{DynamicResource BrushAccent}" />
+
+      <!-- Focus area of iris / tilt-shift blur: drag the centre, the outer ring (size), the inner ring (softness), the rotate knob -->
+      <ctl:FocusOverlay x:Name="FocusArea" IsVisible="False" Accent="{DynamicResource BrushAccent}" />
+      <ctl:FocusOverlay x:Name="LensArea" IsVisible="False" Accent="{DynamicResource BrushAccent}" />
+      <ctl:FlareOverlay x:Name="FlareArea" IsVisible="False" Accent="{DynamicResource BrushAccent}" />
+      <ctl:FocusOverlay x:Name="AxisArea" IsVisible="False" Accent="{DynamicResource BrushTextPrimary}" />
+
+      <!-- Placed extended looks (light leak, gradient, zoom, speed …): same handles as the focus area -->
+      <ctl:FocusOverlay x:Name="StyleArea" IsVisible="False" Accent="{DynamicResource BrushAccent}" />
+
+      <!-- Paint blur: brush and eraser with size, hardness and flow; the grey tint shows where the blur goes -->
+      <ctl:MaskOverlay x:Name="PaintArea" IsVisible="False" ImageRect="{Binding #Canvas.ImageRect}"
+                       MaskImage="{Binding PaintPreview}" ShowMask="{Binding ShowPaint}" Tool="{Binding PaintTool}"
+                       BrushFraction="{Binding PaintBrushFraction}" BrushHardness="{Binding PaintHardnessFraction}"
+                       Accent="{DynamicResource BrushAccent}" />
+
+      <!-- Mask: brush, shapes and depth gradient for background effects (wheel zooms, right button pans) -->
+      <ctl:MaskOverlay x:Name="MaskArea" IsVisible="False" ImageRect="{Binding #Canvas.ImageRect}"
+                       MaskImage="{Binding MaskPreview}" ShowMask="{Binding ShowMask}" Tool="{Binding MaskTool}"
+                       BrushFraction="{Binding BrushFraction}" BrushHardness="{Binding BrushHardnessFraction}" Subtract="{Binding ShapeSubtract}"
+                       GradientEnabled="{Binding GradientEnabled}" GradientStart="{Binding GradientStart}" GradientEnd="{Binding GradientEnd}"
+                       Accent="{DynamicResource BrushAccent}" />
+
+      <!-- Redact: drag to mark areas (licence plates, faces …), click to select, handles to resize; wheel zooms, right button pans -->
+      <ctl:RedactOverlay x:Name="RedactArea" IsVisible="False" ImageRect="{Binding #Canvas.ImageRect}"
+                         Items="{Binding OrientedRedactions}" SelectedIndex="{Binding SelectedRedaction}"
+                         NewShape="{Binding RedactShape}" Accent="{DynamicResource BrushAccent}" />
+
+      <!-- Before / after split (button next to compare) -->
+      <ctl:SplitOverlay x:Name="SplitArea" IsVisible="False" Accent="{DynamicResource BrushAccent}" />
+
+      <!-- Compare: hold to see the original -->
+      <Button x:Name="CompareButton" Classes="navarrow" Opacity="1" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16"
+              IsVisible="{Binding !IsCropTab}" ToolTip.Tip="{DynamicResource TipCompare}">
+        <PathIcon Data="{StaticResource IconCompare}" />
+      </Button>
+      <ToggleButton x:Name="SplitButton" Classes="navarrow" Opacity="1" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="72,16,16,16"
+                    IsChecked="{Binding ShowSplit}" IsVisible="{Binding CanSplit}" ToolTip.Tip="{DynamicResource TipSplit}">
+        <PathIcon Data="{StaticResource IconFlipHorizontal}" />
+      </ToggleButton>
+      <Border Classes="pill accent" IsVisible="{Binding ShowOriginal}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,12,0,0">
+        <TextBlock Text="{DynamicResource EditOriginal}" />
+      </Border>
+
+      <Border IsVisible="{Binding IsBusy}" Background="{DynamicResource BrushOverlay}">
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+          <ProgressBar IsIndeterminate="True" Width="200" />
+          <TextBlock Text="{Binding BusyText}" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- ============================================================ Panel -->
+    <Border Grid.Column="1" Background="{DynamicResource BrushPanel}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1,0,0,0">
+      <DockPanel>
+
+        <!-- Footer: centred, equal-width buttons per tab -->
+        <Border DockPanel.Dock="Bottom" Classes="panelfooter">
+          <Panel>
+            <UniformGrid Columns="1" IsVisible="{Binding IsCropTab}">
+              <Button Command="{Binding ResetCropCommand}">
+                <ctl:IconLabel Icon="{StaticResource IconRestore}" Text="{DynamicResource BtnResetCrop}" />
+              </Button>
+            </UniformGrid>
+            <UniformGrid Columns="2" ColumnSpacing="8" IsVisible="{Binding IsAdjustTab}">
+              <Button Command="{Binding ResetAdjustmentsCommand}">
+                <ctl:IconLabel Icon="{StaticResource IconRestore}" Text="{DynamicResource BtnReset}" />
+              </Button>
+              <Button Command="{Binding ExportAdjustmentsLutCommand}" ToolTip.Tip="{DynamicResource TipExportLut}">
+                <ctl:IconLabel Icon="{StaticResource IconExport}" Text="{DynamicResource BtnLut}" />
+              </Button>
+            </UniformGrid>
+            <UniformGrid Columns="1" IsVisible="{Binding IsEffectsTab}">
+              <Button Command="{Binding ResetEffectsCommand}">
+                <ctl:IconLabel Icon="{StaticResource IconRestore}" Text="{DynamicResource BtnReset}" />
+              </Button>
+            </UniformGrid>
+            <UniformGrid Columns="2" ColumnSpacing="8" IsVisible="{Binding IsMaskTab}">
+              <Button Command="{Binding ClearMaskCommand}" IsEnabled="{Binding HasMask}">
+                <ctl:IconLabel Icon="{StaticResource IconSelectionOff}" Text="{DynamicResource BtnMaskClear}" />
+              </Button>
+              <Button Command="{Binding ResetLocalCommand}">
+                <ctl:IconLabel Icon="{StaticResource IconRestore}" Text="{DynamicResource BtnReset}" />
+              </Button>
+            </UniformGrid>
+            <UniformGrid Columns="1" IsVisible="{Binding IsPaintTab}">
+              <Button Command="{Binding ClearPaintCommand}" IsEnabled="{Binding HasPaint}">
+                <ctl:IconLabel Icon="{StaticResource IconSelectionOff}" Text="{DynamicResource BtnPaintClear}" />
+              </Button>
+            </UniformGrid>
+            <UniformGrid Columns="2" ColumnSpacing="8" IsVisible="{Binding IsRedactTab}">
+              <Button Command="{Binding DeleteRedactionCommand}" ToolTip.Tip="{DynamicResource TipRedactDelete}">
+                <ctl:IconLabel Icon="{StaticResource IconDeleteOutline}" Text="{DynamicResource BtnDelete}" />
+              </Button>
+              <Button Command="{Binding ClearRedactionsCommand}" IsEnabled="{Binding HasRedactions}">
+                <ctl:IconLabel Icon="{StaticResource IconRestore}" Text="{DynamicResource BtnRedactClear}" />
+              </Button>
+            </UniformGrid>
+            <UniformGrid Columns="1" IsVisible="{Binding IsExtendedLooks}">
+              <Button Command="{Binding ResetStyleCommand}">
+                <ctl:IconLabel Icon="{StaticResource IconRestore}" Text="{DynamicResource BtnReset}" />
+              </Button>
+            </UniformGrid>
+            <UniformGrid Columns="2" ColumnSpacing="8" IsVisible="{Binding IsBasicLooks}">
+              <Button Command="{Binding ImportLutCommand}" IsEnabled="{Binding AllowUserLuts}" ToolTip.Tip="{DynamicResource BtnImportLut}">
+                <ctl:IconLabel Icon="{StaticResource IconFileImportOutline}" Text="{DynamicResource BtnImport}" />
+              </Button>
+              <DropDownButton HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                <ctl:IconLabel Icon="{StaticResource IconPackageVariant}" Text="{DynamicResource BtnLibrary}" />
+                <DropDownButton.Flyout>
+                  <MenuFlyout Placement="TopEdgeAlignedRight">
+                    <MenuItem Header="{DynamicResource BtnExportLut}" Command="{Binding ExportAdjustmentsLutCommand}">
+                      <MenuItem.Icon><PathIcon Data="{StaticResource IconExport}" /></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="{DynamicResource BtnImportLibrary}" Command="{Binding ImportLibraryCommand}" IsEnabled="{Binding AllowUserLuts}">
+                      <MenuItem.Icon><PathIcon Data="{StaticResource IconPackageVariant}" /></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="{DynamicResource BtnExportLibrary}" Command="{Binding ExportLibraryCommand}">
+                      <MenuItem.Icon><PathIcon Data="{StaticResource IconPackageVariantClosed}" /></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="{DynamicResource BtnOpenLutFolder}" Command="{Binding OpenLutFolderCommand}">
+                      <MenuItem.Icon><PathIcon Data="{StaticResource IconFolderOpenOutline}" /></MenuItem.Icon>
+                    </MenuItem>
+                  </MenuFlyout>
+                </DropDownButton.Flyout>
+              </DropDownButton>
+            </UniformGrid>
+          </Panel>
+        </Border>
+
+        <ScrollViewer>
+          <StackPanel Margin="18,8,18,18">
+
+            <!-- Crop & rotate -->
+            <StackPanel IsVisible="{Binding IsCropTab}" Spacing="6">
+              <TextBlock Text="{DynamicResource CropRotate}" Classes="section" />
+              <UniformGrid Columns="4" ColumnSpacing="6">
+                <Button Command="{Binding RotateLeftCommand}" ToolTip.Tip="{DynamicResource TipRotateLeft}" HorizontalAlignment="Stretch">
+                  <PathIcon Data="{StaticResource IconRotateLeft}" Width="18" Height="18" />
+                </Button>
+                <Button Command="{Binding RotateRightCommand}" ToolTip.Tip="{DynamicResource TipRotateRight}" HorizontalAlignment="Stretch">
+                  <PathIcon Data="{StaticResource IconRotateRight}" Width="18" Height="18" />
+                </Button>
+                <Button Command="{Binding FlipHorizontalCommand}" ToolTip.Tip="{DynamicResource TipFlipH}" HorizontalAlignment="Stretch">
+                  <PathIcon Data="{StaticResource IconFlipHorizontal}" Width="18" Height="18" />
+                </Button>
+                <Button Command="{Binding FlipVerticalCommand}" ToolTip.Tip="{DynamicResource TipFlipV}" HorizontalAlignment="Stretch">
+                  <PathIcon Data="{StaticResource IconFlipVertical}" Width="18" Height="18" />
+                </Button>
+              </UniformGrid>
+
+              <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                <TextBlock Text="{DynamicResource CropStraighten}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="value" Text="{Binding Straighten, StringFormat={}{0:0.0}°}" />
+              </Grid>
+              <Slider x:Name="StraightenSlider" Minimum="-45" Maximum="45" Value="{Binding Straighten}" TickFrequency="0.5" IsSnapToTickEnabled="True" Tag="Straighten" />
+
+              <TextBlock Text="{DynamicResource CropAspect}" Classes="section" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <ComboBox ItemsSource="{Binding AspectChoices}" SelectedItem="{Binding SelectedAspect}" HorizontalAlignment="Stretch">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:IChoice">
+                      <TextBlock Text="{Binding Label}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <ToggleButton Grid.Column="1" Classes="icon" IsChecked="{Binding Portrait}" ToolTip.Tip="{DynamicResource TipPortrait}">
+                  <PathIcon Data="{StaticResource IconPhoneRotateLandscape}" />
+                </ToggleButton>
+              </Grid>
+
+              <TextBlock Text="{DynamicResource CropPixels}" Classes="section" />
+              <Grid ColumnDefinitions="Auto,*,12,Auto,*" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="8">
+                <TextBlock Text="X" VerticalAlignment="Center" Classes="muted" />
+                <NumericUpDown Grid.Column="1" Value="{Binding CropX}" Minimum="0" Increment="1" FormatString="0" ShowButtonSpinner="False" />
+                <TextBlock Grid.Column="3" Text="Y" VerticalAlignment="Center" Classes="muted" />
+                <NumericUpDown Grid.Column="4" Value="{Binding CropY}" Minimum="0" Increment="1" FormatString="0" ShowButtonSpinner="False" />
+                <TextBlock Grid.Row="1" Text="{DynamicResource CropW}" VerticalAlignment="Center" Classes="muted" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding CropWidth}" Minimum="1" Increment="1" FormatString="0" ShowButtonSpinner="False" />
+                <TextBlock Grid.Row="1" Grid.Column="3" Text="{DynamicResource CropH}" VerticalAlignment="Center" Classes="muted" />
+                <NumericUpDown Grid.Row="1" Grid.Column="4" Value="{Binding CropHeight}" Minimum="1" Increment="1" FormatString="0" ShowButtonSpinner="False" />
+              </Grid>
+              <Border Classes="pill" HorizontalAlignment="Left" Margin="0,4,0,0">
+                <TextBlock Text="{Binding OutputSizeText}" />
+              </Border>
+              <Button Classes="wide" Command="{Binding SnapPowerOfTwoCommand}" ToolTip.Tip="{DynamicResource TipPowerOfTwo}" Margin="0,6,0,0">
+                <ctl:IconLabel Icon="{StaticResource IconGridLarge}" Text="{DynamicResource BtnPowerOfTwo}" />
+              </Button>
+              <Grid Classes="setting" ColumnDefinitions="*,Auto">
+                <StackPanel Classes="label" Orientation="Horizontal">
+                  <TextBlock Text="{DynamicResource CropBlock4}" VerticalAlignment="Center" />
+                  <ctl:HintIcon Text="{DynamicResource TipBlock4}" />
+                </StackPanel>
+                <ToggleSwitch Classes="value" IsChecked="{Binding SnapBlock4}" />
+              </Grid>
+              <Grid Classes="setting" ColumnDefinitions="*,Auto">
+                <TextBlock Classes="label" Text="{DynamicResource CropGrid}" />
+                <ToggleSwitch Classes="value" IsChecked="{Binding ShowGrid}" />
+              </Grid>
+            </StackPanel>
+
+            <!-- Adjust -->
+            <StackPanel IsVisible="{Binding IsAdjustTab}">
+              <!-- Histogram (collapsible, the state is remembered) -->
+              <ToggleButton Classes="flaresection" IsChecked="{Binding ShowHistogram}" Margin="0,6,0,0">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                  <PathIcon Data="{StaticResource IconChartHistogram}" Width="14" Height="14" />
+                  <TextBlock Grid.Column="1" Text="{DynamicResource Histogram}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <PathIcon Grid.Column="2" Classes="chevron" Data="{StaticResource IconChevronDown}" Width="12" Height="12" />
+                </Grid>
+              </ToggleButton>
+              <ctl:HistogramView Data="{Binding Histogram}" Height="96" Margin="0,6,0,2" IsVisible="{Binding ShowHistogram}" />
+              <Button Classes="wide" Command="{Binding AutoEnhanceCommand}" Margin="0,6,0,0">
+                <ctl:IconLabel Icon="{StaticResource IconAutoFix}" Text="{DynamicResource BtnAutoEnhance}" />
+              </Button>
+            <TextBlock Text="{DynamicResource AdjLight}" Classes="section" />
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource AdjExposure}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding Exposure}" />
+            </Grid>
+            <Slider Minimum="-100" Maximum="100" Value="{Binding Exposure}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="Exposure" />
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource AdjBrightness}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding Brightness}" />
+            </Grid>
+            <Slider Minimum="-100" Maximum="100" Value="{Binding Brightness}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="Brightness" />
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource AdjContrast}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding Contrast}" />
+            </Grid>
+            <Slider Minimum="-100" Maximum="100" Value="{Binding Contrast}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="Contrast" />
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource AdjHighlights}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding Highlights}" />
+            </Grid>
+            <Slider Minimum="-100" Maximum="100" Value="{Binding Highlights}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="Highlights" />
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource AdjShadows}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding Shadows}" />
+            </Grid>
+            <Slider Minimum="-100" Maximum="100" Value="{Binding Shadows}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="Shadows" />
+            <TextBlock Text="{DynamicResource AdjColor}" Classes="section" />
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource AdjSaturation}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding Saturation}" />
+            </Grid>
+            <Slider Minimum="-100" Maximum="100" Value="{Binding Saturation}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="Saturation" />
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource AdjWarmth}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding Warmth}" />
+            </Grid>
+            <Slider Minimum="-100" Maximum="100" Value="{Binding Warmth}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="Warmth" />
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource AdjTint}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding Tint}" />
+            </Grid>
+            <Slider Minimum="-100" Maximum="100" Value="{Binding Tint}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="Tint" />
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource AdjHue}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding Hue}" />
+            </Grid>
+            <Slider Minimum="-100" Maximum="100" Value="{Binding Hue}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="Hue" />
+            <TextBlock Text="{DynamicResource AdjDetail}" Classes="section" />
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource AdjSharpness}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding Sharpness}" />
+            </Grid>
+            <Slider Minimum="0" Maximum="100" Value="{Binding Sharpness}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="Sharpness" />
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource AdjSharpenRadius}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding SharpenRadiusText}" />
+            </Grid>
+            <Slider Minimum="5" Maximum="50" Value="{Binding SharpenRadius}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="SharpenRadius" />
+
+            <!-- HSL per colour (optional, collapsed by default) -->
+            <ToggleButton Classes="flaresection" IsChecked="{Binding HslOpen}" Margin="0,14,0,0">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                <PathIcon Data="{StaticResource IconPaletteSwatch}" Width="14" Height="14" />
+                <TextBlock Grid.Column="1" Text="{DynamicResource HslTitle}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <PathIcon Grid.Column="2" Classes="chevron" Data="{StaticResource IconChevronDown}" Width="12" Height="12" />
+              </Grid>
+            </ToggleButton>
+            <StackPanel IsVisible="{Binding HslOpen}" Spacing="2" Margin="0,8,0,0">
+              <ItemsControl ItemsSource="{Binding HslBands}" HorizontalAlignment="Center">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:HslBandItem">
+                    <Button Classes="hslband" Classes.selected="{Binding IsSelected}" ToolTip.Tip="{Binding Label}"
+                            Command="{Binding $parent[UserControl].((vm:EditViewModel)DataContext).SelectHslBandCommand}" CommandParameter="{Binding}">
+                      <Panel>
+                        <Ellipse Width="22" Height="22" Fill="{Binding Brush}" />
+                        <Ellipse Width="6" Height="6" Fill="White" IsVisible="{Binding IsChanged}" />
+                      </Panel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="{Binding HslBandName}" Classes="small muted" HorizontalAlignment="Center" Margin="0,4,0,2" />
+              <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                <TextBlock Text="{DynamicResource HslHue}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="value" Text="{Binding HslHue}" />
+              </Grid>
+              <Slider Minimum="-100" Maximum="100" Value="{Binding HslHue}" TickFrequency="1" IsSnapToTickEnabled="True" />
+              <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                <TextBlock Text="{DynamicResource HslSaturation}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="value" Text="{Binding HslSaturation}" />
+              </Grid>
+              <Slider Minimum="-100" Maximum="100" Value="{Binding HslSaturation}" TickFrequency="1" IsSnapToTickEnabled="True" />
+              <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                <TextBlock Text="{DynamicResource HslLuminance}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="value" Text="{Binding HslLuminance}" />
+              </Grid>
+              <Slider Minimum="-100" Maximum="100" Value="{Binding HslLuminance}" TickFrequency="1" IsSnapToTickEnabled="True" />
+              <Button Command="{Binding ResetHslCommand}" IsEnabled="{Binding HasHsl}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,6,0,0">
+                <ctl:IconLabel Icon="{StaticResource IconRestore}" Text="{DynamicResource HslReset}" />
+              </Button>
+            </StackPanel>
+            </StackPanel>
+
+            <!-- Effects -->
+            <StackPanel IsVisible="{Binding IsEffectsTab}">
+            <TextBlock Text="{DynamicResource FxDetail}" Classes="section" />
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource FxClarity}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding Clarity}" />
+            </Grid>
+            <Slider Minimum="-100" Maximum="100" Value="{Binding Clarity}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="Clarity" />
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource FxGlow}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding Glow}" />
+            </Grid>
+            <Slider Minimum="0" Maximum="100" Value="{Binding Glow}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="Glow" />
+            <TextBlock Text="{DynamicResource FxBlur}" Classes="section" />
+            <!-- Blur gallery: whole image, iris (ellipse) or tilt-shift (band) -->
+            <UniformGrid ColumnSpacing="6" Columns="3" Margin="0,2,0,6">
+              <RadioButton Classes="segment compact" GroupName="blurmode" IsChecked="{Binding IsBlurField}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                <ctl:IconLabel Icon="{StaticResource IconBlur}" IconSize="14" Text="{DynamicResource FxModeField}" />
+              </RadioButton>
+              <RadioButton Classes="segment compact" GroupName="blurmode" IsChecked="{Binding IsBlurIris}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                <ctl:IconLabel Icon="{StaticResource IconBlurRadial}" IconSize="14" Text="{DynamicResource FxModeIris}" />
+              </RadioButton>
+              <RadioButton Classes="segment compact" GroupName="blurmode" IsChecked="{Binding IsBlurTiltShift}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                <ctl:IconLabel Icon="{StaticResource IconBlurLinear}" IconSize="14" Text="{DynamicResource FxModeTiltShift}" />
+              </RadioButton>
+            </UniformGrid>
+            <!-- Vehicle photography: focus plane (sharp in front, blurred behind) and spinning wheels -->
+            <UniformGrid ColumnSpacing="6" Columns="2" Margin="0,0,0,6" RowSpacing="6" Rows="2">
+              <RadioButton Classes="segment" GroupName="blurmode" IsChecked="{Binding IsBlurFocusPlane}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                           ToolTip.Tip="{DynamicResource TipFxModePlane}">
+                <ctl:IconLabel Icon="{StaticResource IconBlurLinear}" Text="{DynamicResource FxModePlane}" />
+              </RadioButton>
+              <RadioButton Classes="segment" GroupName="blurmode" IsChecked="{Binding IsBlurSpin}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                           ToolTip.Tip="{DynamicResource TipFxModeSpin}">
+                <ctl:IconLabel Icon="{StaticResource IconRotateRight}" Text="{DynamicResource FxModeSpin}" />
+              </RadioButton>
+              <RadioButton Classes="segment" GroupName="blurmode" IsChecked="{Binding IsBlurZoom}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                           ToolTip.Tip="{DynamicResource TipFxModeZoom}">
+                <ctl:IconLabel Icon="{StaticResource IconMagnifyPlus}" Text="{DynamicResource FxModeZoom}" />
+              </RadioButton>
+              <RadioButton Classes="segment" GroupName="blurmode" IsChecked="{Binding IsBlurMotion}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                           ToolTip.Tip="{DynamicResource TipFxModeMotion}">
+                <ctl:IconLabel Icon="{StaticResource IconSpeed}" Text="{DynamicResource FxModeMotion}" />
+              </RadioButton>
+            </UniformGrid>
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource FxBlurAmount}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding Blur}" />
+            </Grid>
+            <Slider Minimum="0" Maximum="100" Value="{Binding Blur}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="Blur" />
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource FxBokeh}" VerticalAlignment="Center" />
+                <ctl:HintIcon Text="{DynamicResource FxBokehHint}" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding Bokeh}" />
+            </Grid>
+            <Slider Minimum="0" Maximum="100" Value="{Binding Bokeh}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="Bokeh" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,2,0,4" IsVisible="{Binding IsBlurNotSpin}">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource FxLensBokeh}" VerticalAlignment="Center" />
+                <ctl:HintIcon Text="{DynamicResource FxLensBokehHint}" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="1" IsChecked="{Binding LensBokeh}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,2,0,6">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource FxProtectSubject}" VerticalAlignment="Center" />
+                <ctl:HintIcon Text="{DynamicResource FxProtectSubjectHint}" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="1" IsChecked="{Binding ProtectSubject}" />
+            </Grid>
+            <StackPanel IsVisible="{Binding HasFocusArea}">
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource FxFocusSize}" VerticalAlignment="Center" />
+                <ctl:HintIcon Text="{DynamicResource FxFocusHint}" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding FocusSize}" />
+            </Grid>
+            <Slider Minimum="3" Maximum="150" Value="{Binding FocusSize}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="FocusSize" />
+            <StackPanel IsVisible="{Binding HasFocusFeather}">
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource FxFocusFeather}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding FocusFeather}" />
+            </Grid>
+            <Slider Minimum="0" Maximum="100" Value="{Binding FocusFeather}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="FocusFeather" />
+            </StackPanel>
+            <StackPanel IsVisible="{Binding IsBlurSpin}">
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <TextBlock Text="{DynamicResource FxFocusAspect}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding FocusAspect}" />
+            </Grid>
+            <Slider Minimum="20" Maximum="100" Value="{Binding FocusAspect}" TickFrequency="1" IsSnapToTickEnabled="True" />
+            </StackPanel>
+            <StackPanel IsVisible="{Binding HasFocusAngle}">
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource FxFocusAngle}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding FocusAngle}" />
+            </Grid>
+            <Slider Minimum="{Binding FocusAngleMinimum}" Maximum="{Binding FocusAngleMaximum}" Value="{Binding FocusAngle}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="FocusAngle" />
+            </StackPanel>
+            <!-- More focus areas: sharp wherever any of them is sharp (spin: every wheel) -->
+            <StackPanel Spacing="6" Margin="0,8,0,0" IsVisible="{Binding !ShowsFocusPointOnly}">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <TextBlock Text="{DynamicResource FxFoci}" VerticalAlignment="Center" />
+                  <ctl:HintIcon Text="{DynamicResource FxFociHint}" />
+                </StackPanel>
+                <Border Grid.Column="1" Classes="pill">
+                  <TextBlock Text="{Binding FocusCount}" />
+                </Border>
+              </Grid>
+              <UniformGrid Columns="2" ColumnSpacing="6">
+                <Button Command="{Binding AddFocusCommand}" IsEnabled="{Binding CanAddFocus}" ToolTip.Tip="{DynamicResource TipFocusAdd}" HorizontalAlignment="Stretch">
+                  <ctl:IconLabel Icon="{StaticResource IconPlus}" Text="{DynamicResource BtnFocusAdd}" />
+                </Button>
+                <Button Command="{Binding RemoveFocusCommand}" IsEnabled="{Binding CanRemoveFocus}" ToolTip.Tip="{DynamicResource TipFocusRemove}" HorizontalAlignment="Stretch">
+                  <ctl:IconLabel Icon="{StaticResource IconMinus}" Text="{DynamicResource BtnFocusRemove}" />
+                </Button>
+              </UniformGrid>
+            </StackPanel>
+            </StackPanel>
+            <TextBlock Text="{DynamicResource FxSecVignette}" Classes="section" />
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource FxVignetteAmount}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding Vignette}" />
+            </Grid>
+            <Slider Minimum="-100" Maximum="100" Value="{Binding Vignette}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="Vignette" />
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource FxVignetteSize}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding VignetteSize}" />
+            </Grid>
+            <Slider Minimum="-100" Maximum="100" Value="{Binding VignetteSize}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="VignetteSize" />
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource FxVignetteFeather}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding VignetteFeather}" />
+            </Grid>
+            <Slider Minimum="0" Maximum="100" Value="{Binding VignetteFeather}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="VignetteFeather" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4,0,6">
+              <TextBlock Text="{DynamicResource FxCenterOnFocus}" VerticalAlignment="Center" TextWrapping="Wrap" />
+              <ToggleSwitch Grid.Column="1" IsChecked="{Binding CenterOnFocus}" />
+            </Grid>
+            <TextBlock Text="{DynamicResource FxStyle}" Classes="section" />
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource FxAberration}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding ChromaticAberration}" />
+            </Grid>
+            <Slider Minimum="0" Maximum="100" Value="{Binding ChromaticAberration}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="ChromaticAberration" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,0,6">
+              <TextBlock Text="{DynamicResource FxCaColors}" VerticalAlignment="Center" />
+              <ComboBox Grid.Column="1" ItemsSource="{Binding AberrationColorChoices}" SelectedItem="{Binding AberrationColor}" MinWidth="150">
+                <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+              </ComboBox>
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,0,8">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource FxCaFocus}" VerticalAlignment="Center" />
+                <ctl:HintIcon Text="{DynamicResource FxCaFocusHint}" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="1" IsChecked="{Binding CenterOnFocus}" />
+            </Grid>
+            <!-- Lens focus: inner edge without fringes, transition, ellipse; also dragged in the picture -->
+            <StackPanel IsVisible="{Binding CenterOnFocus}" Margin="0,0,0,8">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,0,4" IsVisible="{Binding LensAndBlurFocus}">
+                <TextBlock Text="{DynamicResource FxLensEdit}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding EditLensFocus}" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                <TextBlock Text="{DynamicResource FxLensSize}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="value" Text="{Binding LensSize}" />
+              </Grid>
+              <Slider Minimum="5" Maximum="150" Value="{Binding LensSize}" TickFrequency="1" IsSnapToTickEnabled="True" />
+              <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                <TextBlock Text="{DynamicResource FxLensFeather}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="value" Text="{Binding LensFeather}" />
+              </Grid>
+              <Slider Minimum="0" Maximum="100" Value="{Binding LensFeather}" TickFrequency="1" IsSnapToTickEnabled="True" />
+              <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                <TextBlock Text="{DynamicResource FxLensAspect}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="value" Text="{Binding LensAspect}" />
+              </Grid>
+              <Slider Minimum="20" Maximum="100" Value="{Binding LensAspect}" TickFrequency="1" IsSnapToTickEnabled="True" />
+              <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                <TextBlock Text="{DynamicResource FxLensAngle}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="value" Text="{Binding LensAngle, StringFormat={}{0}°}" />
+              </Grid>
+              <Slider Minimum="-90" Maximum="90" Value="{Binding LensAngle}" TickFrequency="1" IsSnapToTickEnabled="True" />
+            </StackPanel>
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource FxGrain}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding Grain}" />
+            </Grid>
+            <Slider Minimum="0" Maximum="100" Value="{Binding Grain}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="Grain" />
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource FxPixelate}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding Pixelate}" />
+            </Grid>
+            <Slider Minimum="0" Maximum="100" Value="{Binding Pixelate}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="Pixelate" />
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource FxPosterize}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding Posterize}" />
+            </Grid>
+            <Slider Minimum="0" Maximum="100" Value="{Binding Posterize}" TickFrequency="1" IsSnapToTickEnabled="True" Tag="Posterize" />
+            </StackPanel>
+
+            <!-- Local: mask | paint blur | redact -->
+            <UniformGrid ColumnSpacing="6" Columns="3" IsVisible="{Binding IsLocalTab}" Margin="0,0,0,8">
+              <RadioButton Classes="segment compact" GroupName="localmode" IsChecked="{Binding IsMaskTab}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                <ctl:IconLabel Icon="{StaticResource IconSelectionDrag}" Text="{DynamicResource LocalMask}" />
+              </RadioButton>
+              <RadioButton Classes="segment compact" GroupName="localmode" IsChecked="{Binding IsPaintTab}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                           ToolTip.Tip="{DynamicResource TipLocalPaint}">
+                <ctl:IconLabel Icon="{StaticResource IconBrush}" Text="{DynamicResource LocalPaint}" />
+              </RadioButton>
+              <RadioButton Classes="segment compact" GroupName="localmode" IsChecked="{Binding IsRedactTab}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                <ctl:IconLabel Icon="{StaticResource IconEyeOffOutline}" Text="{DynamicResource TabRedact}" />
+              </RadioButton>
+            </UniformGrid>
+
+            <!-- Paint blur: brush blur exactly where it should go -->
+            <StackPanel IsVisible="{Binding IsPaintTab}" Spacing="6">
+              <ctl:HintCard HintId="paintblur" Text="{DynamicResource PaintIntro}" />
+              <TextBlock Text="{DynamicResource PaintBrush}" Classes="section" />
+              <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                <RadioButton Classes="segment" GroupName="painttool" IsChecked="{Binding IsPaintBrush}" Width="48" HorizontalContentAlignment="Center" ToolTip.Tip="{DynamicResource MaskBrush}">
+                  <PathIcon Data="{StaticResource IconBrush}" Width="16" Height="16" />
+                </RadioButton>
+                <RadioButton Classes="segment" GroupName="painttool" IsChecked="{Binding IsPaintEraser}" Width="48" HorizontalContentAlignment="Center" ToolTip.Tip="{DynamicResource MaskEraser}">
+                  <PathIcon Data="{StaticResource IconEraser}" Width="16" Height="16" />
+                </RadioButton>
+              </StackPanel>
+              <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                <TextBlock Text="{DynamicResource MaskBrushSize}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="value" Text="{Binding PaintSize}" />
+              </Grid>
+              <Slider Minimum="1" Maximum="200" Value="{Binding PaintSize}" TickFrequency="1" IsSnapToTickEnabled="True" />
+              <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="{DynamicResource PaintFlow}" VerticalAlignment="Center" />
+                  <ctl:HintIcon Text="{DynamicResource PaintFlowHint}" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Classes="value" Text="{Binding PaintFlow}" />
+              </Grid>
+              <Slider Minimum="2" Maximum="100" Value="{Binding PaintFlow}" TickFrequency="1" IsSnapToTickEnabled="True" />
+              <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                <TextBlock Text="{DynamicResource MaskHardness}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="value" Text="{Binding PaintHardness}" />
+              </Grid>
+              <Slider Minimum="0" Maximum="100" Value="{Binding PaintHardness}" TickFrequency="1" IsSnapToTickEnabled="True" />
+              <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="{DynamicResource PaintSoftness}" VerticalAlignment="Center" />
+                  <ctl:HintIcon Text="{DynamicResource PaintSoftnessHint}" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Classes="value" Text="{Binding PaintFeather}" />
+              </Grid>
+              <Slider Minimum="0" Maximum="100" Value="{Binding PaintFeather}" TickFrequency="1" IsSnapToTickEnabled="True" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,2,0,0">
+                <TextBlock Text="{DynamicResource PaintShow}" VerticalAlignment="Center" ToolTip.Tip="O" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowPaint}" />
+              </Grid>
+              <Border Classes="pill" HorizontalAlignment="Stretch">
+                <TextBlock Text="{Binding PaintCountText}" HorizontalAlignment="Center" />
+              </Border>
+
+              <TextBlock Text="{DynamicResource PaintBlurSection}" Classes="section" Margin="0,8,0,0" />
+              <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                <TextBlock Text="{DynamicResource PaintStrength}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="value" Text="{Binding PaintStrength}" />
+              </Grid>
+              <Slider Minimum="0" Maximum="100" Value="{Binding PaintStrength}" TickFrequency="1" IsSnapToTickEnabled="True" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,2,0,4">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="{DynamicResource FxLensBokeh}" VerticalAlignment="Center" />
+                  <ctl:HintIcon Text="{DynamicResource FxLensBokehHint}" />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding PaintLensBokeh}" />
+              </Grid>
+              <StackPanel IsVisible="{Binding PaintLensBokeh}">
+                <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                  <TextBlock Text="{DynamicResource FxBokeh}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Classes="value" Text="{Binding PaintBokeh}" />
+                </Grid>
+                <Slider Minimum="0" Maximum="100" Value="{Binding PaintBokeh}" TickFrequency="1" IsSnapToTickEnabled="True" />
+              </StackPanel>
+            </StackPanel>
+
+            <!-- Mask: subject + background effects -->
+            <StackPanel IsVisible="{Binding IsMaskTab}" Spacing="6">
+              <ctl:HintCard HintId="mask" Text="{DynamicResource MaskIntro}" />
+
+              <TextBlock Text="{DynamicResource MaskSubject}" Classes="section" />
+              <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                <RadioButton Classes="segment" GroupName="masktool" IsChecked="{Binding IsToolBrush}" Width="48" HorizontalContentAlignment="Center" ToolTip.Tip="{DynamicResource MaskBrush}">
+                  <PathIcon Data="{StaticResource IconBrush}" Width="16" Height="16" />
+                </RadioButton>
+                <RadioButton Classes="segment" GroupName="masktool" IsChecked="{Binding IsToolEraser}" Width="48" HorizontalContentAlignment="Center" ToolTip.Tip="{DynamicResource MaskEraser}">
+                  <PathIcon Data="{StaticResource IconEraser}" Width="16" Height="16" />
+                </RadioButton>
+                <RadioButton Classes="segment" GroupName="masktool" IsChecked="{Binding IsToolRect}" Width="48" HorizontalContentAlignment="Center" ToolTip.Tip="{DynamicResource RedactRect}">
+                  <PathIcon Data="{StaticResource IconRectangleOutline}" Width="16" Height="16" />
+                </RadioButton>
+                <RadioButton Classes="segment" GroupName="masktool" IsChecked="{Binding IsToolEllipse}" Width="48" HorizontalContentAlignment="Center" ToolTip.Tip="{DynamicResource RedactEllipse}">
+                  <PathIcon Data="{StaticResource IconEllipseOutline}" Width="16" Height="16" />
+                </RadioButton>
+                <RadioButton Classes="segment" GroupName="masktool" IsChecked="{Binding IsToolGradient}" Width="48" HorizontalContentAlignment="Center" ToolTip.Tip="{DynamicResource MaskGradientTip}">
+                  <PathIcon Data="{StaticResource IconGradientHorizontal}" Width="16" Height="16" />
+                </RadioButton>
+              </StackPanel>
+              <StackPanel IsVisible="{Binding IsBrushTool}">
+                <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                  <TextBlock Text="{DynamicResource MaskBrushSize}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Classes="value" Text="{Binding BrushSize}" />
+                </Grid>
+                <Slider Minimum="1" Maximum="200" Value="{Binding BrushSize}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{DynamicResource MaskFlow}" VerticalAlignment="Center" />
+                    <ctl:HintIcon Text="{DynamicResource MaskFlowHint}" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" Classes="value" Text="{Binding BrushFlow}" />
+                </Grid>
+                <Slider Minimum="2" Maximum="100" Value="{Binding BrushFlow}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                  <TextBlock Text="{DynamicResource MaskHardness}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Classes="value" Text="{Binding BrushHardness}" />
+                </Grid>
+                <Slider Minimum="0" Maximum="100" Value="{Binding BrushHardness}" TickFrequency="1" IsSnapToTickEnabled="True" />
+              </StackPanel>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding IsShapeTool}">
+                <TextBlock Text="{DynamicResource MaskSubtract}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShapeSubtract}" />
+              </Grid>
+              <StackPanel IsVisible="{Binding IsToolGradient}" Spacing="4">
+                <ctl:HintCard HintId="gradient" Text="{DynamicResource MaskGradientHelp}" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <TextBlock Text="{DynamicResource MaskGradientOn}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                  <ToggleSwitch Grid.Column="1" IsChecked="{Binding GradientEnabled}" />
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding GradientEnabled}">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{DynamicResource MaskProgressiveDepth}" VerticalAlignment="Center" />
+                    <ctl:HintIcon Text="{DynamicResource MaskProgressiveDepthHint}" />
+                  </StackPanel>
+                  <ToggleSwitch Grid.Column="1" IsChecked="{Binding ProgressiveDepth}" />
+                </Grid>
+              </StackPanel>
+              <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                <TextBlock Text="{DynamicResource MaskFeather}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="value" Text="{Binding MaskFeather}" />
+              </Grid>
+              <Slider Minimum="0" Maximum="100" Value="{Binding MaskFeather}" TickFrequency="1" IsSnapToTickEnabled="True" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" ToolTip.Tip="O">
+                <TextBlock Text="{DynamicResource MaskShow}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowMask}" />
+              </Grid>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" ToolTip.Tip="{DynamicResource MaskInvertTip}">
+                <TextBlock Text="{DynamicResource MaskInvert}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding MaskInvert}" />
+              </Grid>
+              <Border Classes="pill" HorizontalAlignment="Stretch">
+                <TextBlock Text="{Binding MaskCountText}" HorizontalAlignment="Center" />
+              </Border>
+
+              <TextBlock Text="{DynamicResource MaskBackground}" Classes="section" Margin="0,8,0,0" />
+              <UniformGrid ColumnSpacing="6" Columns="2">
+                <RadioButton Classes="segment" GroupName="localkind" IsChecked="{Binding IsLocalLens}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                  <ctl:IconLabel Icon="{StaticResource IconCameraIris}" Text="{DynamicResource MaskLens}" />
+                </RadioButton>
+                <RadioButton Classes="segment" GroupName="localkind" IsChecked="{Binding IsLocalMotion}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                  <ctl:IconLabel Icon="{StaticResource IconMotionPlayOutline}" Text="{DynamicResource MaskMotion}" />
+                </RadioButton>
+              </UniformGrid>
+              <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                <TextBlock Text="{DynamicResource MaskBlur}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="value" Text="{Binding LocalBlur}" />
+              </Grid>
+              <Slider Minimum="0" Maximum="100" Value="{Binding LocalBlur}" TickFrequency="1" IsSnapToTickEnabled="True" />
+              <StackPanel IsVisible="{Binding IsLocalLens}">
+                <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                  <TextBlock Text="{DynamicResource FxBokeh}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Classes="value" Text="{Binding LocalBokeh}" />
+                </Grid>
+                <Slider Minimum="0" Maximum="100" Value="{Binding LocalBokeh}" TickFrequency="1" IsSnapToTickEnabled="True" />
+              </StackPanel>
+              <StackPanel IsVisible="{Binding IsLocalMotion}">
+                <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                  <TextBlock Text="{DynamicResource MaskDirection}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Classes="value" Text="{Binding MotionAngle, StringFormat={}{0}°}" />
+                </Grid>
+                <Slider Minimum="-90" Maximum="90" Value="{Binding MotionAngle}" TickFrequency="1" IsSnapToTickEnabled="True" />
+              </StackPanel>
+              <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                <TextBlock Text="{DynamicResource MaskBgExposure}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="value" Text="{Binding LocalExposure}" />
+              </Grid>
+              <Slider Minimum="-100" Maximum="100" Value="{Binding LocalExposure}" TickFrequency="1" IsSnapToTickEnabled="True" />
+              <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                <TextBlock Text="{DynamicResource MaskBgSaturation}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="value" Text="{Binding LocalSaturation}" />
+              </Grid>
+              <Slider Minimum="-100" Maximum="100" Value="{Binding LocalSaturation}" TickFrequency="1" IsSnapToTickEnabled="True" />
+              <ctl:HintCard HintId="maskkeys" Text="{DynamicResource MaskHelp}" Margin="0,6,0,0" />
+            </StackPanel>
+
+            <!-- Redact -->
+            <StackPanel IsVisible="{Binding IsRedactTab}" Spacing="6">
+              <TextBlock Text="{DynamicResource RedactTitle}" Classes="section" />
+              <ctl:HintCard HintId="redact" Text="{DynamicResource RedactIntro}" />
+
+              <TextBlock Text="{DynamicResource RedactMethod}" Classes="section" />
+              <UniformGrid ColumnSpacing="6" Columns="3">
+                <RadioButton Classes="segment" GroupName="redactmode" IsChecked="{Binding IsRedactBlur}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                             ToolTip.Tip="{DynamicResource TipRedactBlur}">
+                  <ctl:IconLabel Icon="{StaticResource IconBlur}" Text="{DynamicResource RedactBlur}" />
+                </RadioButton>
+                <RadioButton Classes="segment" GroupName="redactmode" IsChecked="{Binding IsRedactPixelate}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                             ToolTip.Tip="{DynamicResource TipRedactPixelate}">
+                  <ctl:IconLabel Icon="{StaticResource IconDotsGrid}" Text="{DynamicResource RedactPixelate}" />
+                </RadioButton>
+                <RadioButton Classes="segment" GroupName="redactmode" IsChecked="{Binding IsRedactFill}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                             ToolTip.Tip="{DynamicResource TipRedactFill}">
+                  <ctl:IconLabel Icon="{StaticResource IconFormatColorFill}" Text="{DynamicResource RedactFill}" />
+                </RadioButton>
+              </UniformGrid>
+
+              <TextBlock Text="{DynamicResource RedactShape}" Classes="section" />
+              <UniformGrid ColumnSpacing="6" Columns="2">
+                <RadioButton Classes="segment" GroupName="redactshape" IsChecked="{Binding IsRedactRect}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                  <ctl:IconLabel Icon="{StaticResource IconRectangleOutline}" Text="{DynamicResource RedactRect}" />
+                </RadioButton>
+                <RadioButton Classes="segment" GroupName="redactshape" IsChecked="{Binding IsRedactEllipse}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                  <ctl:IconLabel Icon="{StaticResource IconEllipseOutline}" Text="{DynamicResource RedactEllipse}" />
+                </RadioButton>
+              </UniformGrid>
+
+              <StackPanel IsVisible="{Binding HasRedactStrength}">
+                <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                  <TextBlock Text="{DynamicResource RedactStrength}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Classes="value" Text="{Binding RedactStrength}" />
+                </Grid>
+                <Slider Minimum="10" Maximum="100" Value="{Binding RedactStrength}" TickFrequency="1" IsSnapToTickEnabled="True" />
+              </StackPanel>
+              <StackPanel IsVisible="{Binding HasRedactFeather}">
+                <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{DynamicResource RedactFeather}" VerticalAlignment="Center" />
+                    <ctl:HintIcon Text="{DynamicResource RedactFeatherHint}" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" Classes="value" Text="{Binding RedactFeather}" />
+                </Grid>
+                <Slider Minimum="0" Maximum="100" Value="{Binding RedactFeather}" TickFrequency="1" IsSnapToTickEnabled="True" />
+              </StackPanel>
+
+              <!-- Area list: newest on top; click selects, eye hides, arrows change the order -->
+              <TextBlock Text="{DynamicResource RedactAreas}" Classes="section" Margin="0,8,0,0" />
+              <Border Classes="pill" HorizontalAlignment="Stretch">
+                <TextBlock Text="{Binding RedactCountText}" HorizontalAlignment="Center" />
+              </Border>
+              <ItemsControl ItemsSource="{Binding RedactionLayers}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:RedactionLayer">
+                    <Border Classes="layerrow" Classes.selected="{Binding IsSelected}" Margin="0,0,0,4">
+                      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="4">
+                        <Button Grid.ColumnSpan="2" Classes="layerselect" Command="{Binding SelectCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                          <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Data="{Binding Icon}" Width="14" Height="14" />
+                            <StackPanel>
+                              <TextBlock Text="{Binding Name}" />
+                              <TextBlock Text="{Binding Detail}" Classes="small muted" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                          </StackPanel>
+                        </Button>
+                        <ToggleButton Grid.Column="2" Classes="icon small" IsChecked="{Binding IsVisible, Mode=OneWay}" Command="{Binding ToggleVisibleCommand}"
+                                      ToolTip.Tip="{DynamicResource RedactHide}">
+                          <PathIcon Data="{StaticResource IconEyeOutline}" />
+                        </ToggleButton>
+                        <Button Grid.Column="3" Classes="icon small" Command="{Binding UpCommand}" ToolTip.Tip="{DynamicResource RedactToFront}">
+                          <PathIcon Data="{StaticResource IconArrowUp}" />
+                        </Button>
+                        <Button Grid.Column="4" Classes="icon small" Command="{Binding DownCommand}" ToolTip.Tip="{DynamicResource RedactToBack}">
+                          <PathIcon Data="{StaticResource IconArrowDown}" />
+                        </Button>
+                        <Button Grid.Column="5" Classes="icon small" Command="{Binding DeleteCommand}" ToolTip.Tip="{DynamicResource BtnDelete}">
+                          <PathIcon Data="{StaticResource IconDeleteOutline}" />
+                        </Button>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <ctl:HintCard HintId="redactkeys" Text="{DynamicResource RedactHelp}" Margin="0,6,0,0" />
+              <ctl:HintCard HintId="redactsafety" Text="{DynamicResource RedactSecurity}" />
+            </StackPanel>
+
+            <!-- Looks: basic | extended -->
+            <UniformGrid ColumnSpacing="6" Columns="3" IsVisible="{Binding IsFilterTab}" Margin="0,0,0,8">
+              <RadioButton Classes="segment compact" GroupName="looksmode" IsChecked="{Binding IsBasicLooks}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                <ctl:IconLabel Icon="{StaticResource IconPaletteSwatch}" IconSize="14" Text="{DynamicResource LooksBasic}" />
+              </RadioButton>
+              <RadioButton Classes="segment compact" GroupName="looksmode" IsChecked="{Binding IsExtendedLooks}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                <ctl:IconLabel Icon="{StaticResource IconStarFourPoints}" IconSize="14" Text="{DynamicResource LooksExtended}" />
+              </RadioButton>
+              <RadioButton Classes="segment compact" GroupName="looksmode" IsChecked="{Binding IsFlareLooks}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                <ctl:IconLabel Icon="{StaticResource IconFlare}" IconSize="14" Text="{DynamicResource LooksFlares}" />
+              </RadioButton>
+            </UniformGrid>
+
+            <!-- Lens flares: presets, light source dragged in the picture -->
+            <StackPanel IsVisible="{Binding IsFlareLooks}" Spacing="6">
+              <ItemsControl ItemsSource="{Binding FlareItems}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:FlareItem">
+                    <Border Classes="filtertile" Classes.selected="{Binding IsSelected}" Margin="0,0,4,4" Tag="{Binding}" PointerPressed="OnFlarePressed">
+                      <StackPanel Spacing="4">
+                        <ctl:ThumbImage Bitmap="{Binding Preview}" Height="60" />
+                        <TextBlock Text="{Binding Label}" Classes="small" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" />
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="{DynamicResource FlarePick}" Classes="muted small" IsVisible="{Binding !HasFlare}" HorizontalAlignment="Center" Margin="0,8" />
+
+              <!-- Flare layers: topmost first; eye, copy, trash; drag a row to change the order -->
+              <Separator Margin="0,4" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <TextBlock Text="{DynamicResource FlareLayers}" Classes="section" Margin="0" />
+                  <ctl:HintIcon Text="{DynamicResource FlareLayersHint}" />
+                </StackPanel>
+                <Button Grid.Column="1" Classes="icon small" Command="{Binding AddFlareCommand}" IsEnabled="{Binding CanAddFlare}"
+                        ToolTip.Tip="{DynamicResource FlareAdd}">
+                  <PathIcon Data="{StaticResource IconPlus}" />
+                </Button>
+              </Grid>
+              <TextBlock Text="{DynamicResource FlareNoLayers}" Classes="muted small" IsVisible="{Binding !HasFlareLayers}" HorizontalAlignment="Center" />
+              <ItemsControl x:Name="FlareLayerList" ItemsSource="{Binding FlareLayers}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:FlareLayer">
+                    <Border Classes="layerrow" Classes.selected="{Binding IsSelected}" Margin="0,0,0,4" Tag="{Binding}" DoubleTapped="OnFlareRowDoubleTapped">
+                      <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4">
+                        <Button Classes="layerselect" Command="{Binding SelectCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                          <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Data="{StaticResource IconFlare}" Width="14" Height="14" />
+                            <StackPanel>
+                              <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Text="{Binding Detail}" Classes="small muted" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                          </StackPanel>
+                        </Button>
+                        <ToggleButton Grid.Column="1" Classes="icon small flareeye" IsChecked="{Binding IsVisible, Mode=OneWay}" Command="{Binding ToggleVisibleCommand}"
+                                      ToolTip.Tip="{DynamicResource FlareEyeTip}">
+                          <PathIcon Data="{StaticResource IconEyeOutline}" />
+                        </ToggleButton>
+                        <Button Grid.Column="2" Classes="icon small" Command="{Binding DuplicateCommand}" ToolTip.Tip="{DynamicResource FlareDuplicate}">
+                          <PathIcon Data="{StaticResource IconContentCopy}" />
+                        </Button>
+                        <Button Grid.Column="3" Classes="icon small" Command="{Binding DeleteCommand}" ToolTip.Tip="{DynamicResource BtnDelete}">
+                          <PathIcon Data="{StaticResource IconDeleteOutline}" />
+                        </Button>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="{Binding FlareCountText}" Classes="muted small" HorizontalAlignment="Center" IsVisible="{Binding HasFlareLayers}" />
+              <ctl:HintCard HintId="flarekeys" Text="{DynamicResource FlareKeysHelp}" />
+              <Separator Margin="0,4" IsVisible="{Binding HasFlare}" />
+              <StackPanel IsVisible="{Binding HasFlare}" Spacing="2">
+                <ToggleButton Classes="flaresection" IsChecked="{Binding FlareOpenLight}">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <PathIcon Data="{StaticResource IconFlare}" Width="14" Height="14" />
+                    <TextBlock Grid.Column="1" Text="{DynamicResource FlareSecLight}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <PathIcon Grid.Column="2" Classes="chevron" Data="{StaticResource IconChevronDown}" Width="12" Height="12" />
+                  </Grid>
+                </ToggleButton>
+                <StackPanel IsVisible="{Binding FlareOpenLight}" Spacing="2" Margin="0,2,0,6">
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.Intensity}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareIntensity}" />
+                  </Grid>
+                  <Slider Minimum="1" Maximum="100" Value="{Binding FlareIntensity}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.Size}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareSize}" />
+                  </Grid>
+                  <Slider Minimum="10" Maximum="200" Value="{Binding FlareSize}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.Warmth}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareWarmth}" />
+                  </Grid>
+                  <Slider Minimum="-100" Maximum="100" Value="{Binding FlareWarmth}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.Glow}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareGlow}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding FlareGlow}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.CoreSize}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareCoreSize}" />
+                  </Grid>
+                  <Slider Minimum="10" Maximum="300" Value="{Binding FlareCoreSize}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.TintAmount}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareTintAmount}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding FlareTintAmount}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.TintHue}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareTintHue, StringFormat={}{0}°}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="359" Value="{Binding FlareTintHue}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4,0,4">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="{DynamicResource Flare.BehindSubject}" VerticalAlignment="Center" />
+                      <ctl:HintIcon Text="{DynamicResource FlareBehindHint}" />
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding FlareBehindSubject}" />
+                  </Grid>
+                  <UniformGrid Columns="2" ColumnSpacing="6" Margin="0,6,0,0">
+                    <Button Command="{Binding PlaceFlareOnBrightestCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" FontSize="12">
+                      <ctl:IconLabel Icon="{StaticResource IconCrosshairsGps}" IconSize="14" Text="{DynamicResource FlareBrightest}" />
+                    </Button>
+                    <Button Command="{Binding NewFlareSeedCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" FontSize="12">
+                      <ctl:IconLabel Icon="{StaticResource IconRefresh}" IconSize="14" Text="{DynamicResource FlareNewLens}" />
+                    </Button>
+                  </UniformGrid>
+                </StackPanel>
+                <ToggleButton Classes="flaresection" IsChecked="{Binding FlareOpenRing}">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <PathIcon Data="{StaticResource IconCircleOutline}" Width="14" Height="14" />
+                    <TextBlock Grid.Column="1" Text="{DynamicResource FlareSecRing}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <PathIcon Grid.Column="2" Classes="chevron" Data="{StaticResource IconChevronDown}" Width="12" Height="12" />
+                  </Grid>
+                </ToggleButton>
+                <StackPanel IsVisible="{Binding FlareOpenRing}" Spacing="2" Margin="0,2,0,6">
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.Ring}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareRing}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding FlareRing}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.RingRadius}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareRingRadius}" />
+                  </Grid>
+                  <Slider Minimum="20" Maximum="250" Value="{Binding FlareRingRadius}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.RingWidth}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareRingWidth}" />
+                  </Grid>
+                  <Slider Minimum="5" Maximum="100" Value="{Binding FlareRingWidth}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.RingRainbow}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareRingRainbow}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding FlareRingRainbow}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.RingBlur}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareRingBlur}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding FlareRingBlur}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                </StackPanel>
+                <ToggleButton Classes="flaresection" IsChecked="{Binding FlareOpenRays}">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <PathIcon Data="{StaticResource IconWhiteBalanceSunny}" Width="14" Height="14" />
+                    <TextBlock Grid.Column="1" Text="{DynamicResource FlareSecRays}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <PathIcon Grid.Column="2" Classes="chevron" Data="{StaticResource IconChevronDown}" Width="12" Height="12" />
+                  </Grid>
+                </ToggleButton>
+                <StackPanel IsVisible="{Binding FlareOpenRays}" Spacing="2" Margin="0,2,0,6">
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.Rays}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareRays}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding FlareRays}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.RayCount}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareRayCount}" />
+                  </Grid>
+                  <Slider Minimum="2" Maximum="64" Value="{Binding FlareRayCount}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.RayLength}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareRayLength}" />
+                  </Grid>
+                  <Slider Minimum="10" Maximum="250" Value="{Binding FlareRayLength}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.RayThickness}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareRayThickness}" />
+                  </Grid>
+                  <Slider Minimum="10" Maximum="300" Value="{Binding FlareRayThickness}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.RayRandom}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareRayRandom}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding FlareRayRandom}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.RayBlur}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareRayBlur}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding FlareRayBlur}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.Rotation}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareRotation, StringFormat={}{0}°}" />
+                  </Grid>
+                  <Slider Minimum="-180" Maximum="180" Value="{Binding FlareRotation}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4,0,4">
+                    <TextBlock Text="{DynamicResource Flare.RayStyle}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding FlareRayStyleChoices}" SelectedItem="{Binding FlareRayStyleChoice}" MinWidth="150">
+                      <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                  </Grid>
+                </StackPanel>
+                <ToggleButton Classes="flaresection" IsChecked="{Binding FlareOpenStreak}">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <PathIcon Data="{StaticResource IconMinus}" Width="14" Height="14" />
+                    <TextBlock Grid.Column="1" Text="{DynamicResource FlareSecStreak}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <PathIcon Grid.Column="2" Classes="chevron" Data="{StaticResource IconChevronDown}" Width="12" Height="12" />
+                  </Grid>
+                </ToggleButton>
+                <StackPanel IsVisible="{Binding FlareOpenStreak}" Spacing="2" Margin="0,2,0,6">
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.Streak}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareStreak}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding FlareStreak}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.StreakLength}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareStreakLength}" />
+                  </Grid>
+                  <Slider Minimum="10" Maximum="250" Value="{Binding FlareStreakLength}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.StreakThickness}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareStreakThickness}" />
+                  </Grid>
+                  <Slider Minimum="10" Maximum="300" Value="{Binding FlareStreakThickness}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.StreakBlur}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareStreakBlur}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding FlareStreakBlur}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.StreakAngle}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareStreakAngle, StringFormat={}{0}°}" />
+                  </Grid>
+                  <Slider Minimum="-90" Maximum="90" Value="{Binding FlareStreakAngle}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4,0,4">
+                    <TextBlock Text="{DynamicResource Flare.StreakStyle}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding FlareStreakStyleChoices}" SelectedItem="{Binding FlareStreakStyleChoice}" MinWidth="150">
+                      <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                  </Grid>
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4,0,4">
+                    <TextBlock Text="{DynamicResource Flare.StreakColor}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding FlareStreakColorChoices}" SelectedItem="{Binding FlareStreakColorChoice}" MinWidth="150">
+                      <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                  </Grid>
+                </StackPanel>
+                <ToggleButton Classes="flaresection" IsChecked="{Binding FlareOpenGhosts}">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <PathIcon Data="{StaticResource IconCircleMultipleOutline}" Width="14" Height="14" />
+                    <TextBlock Grid.Column="1" Text="{DynamicResource FlareSecGhosts}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <PathIcon Grid.Column="2" Classes="chevron" Data="{StaticResource IconChevronDown}" Width="12" Height="12" />
+                  </Grid>
+                </ToggleButton>
+                <StackPanel IsVisible="{Binding FlareOpenGhosts}" Spacing="2" Margin="0,2,0,6">
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.Ghosts}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareGhosts}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="16" Value="{Binding FlareGhosts}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.GhostIntensity}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareGhostIntensity}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding FlareGhostIntensity}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.GhostSizeMin}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareGhostSizeMin}" />
+                  </Grid>
+                  <Slider Minimum="1" Maximum="100" Value="{Binding FlareGhostSizeMin}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.GhostSizeMax}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareGhostSizeMax}" />
+                  </Grid>
+                  <Slider Minimum="1" Maximum="100" Value="{Binding FlareGhostSizeMax}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.GhostSpread}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareGhostSpread}" />
+                  </Grid>
+                  <Slider Minimum="20" Maximum="200" Value="{Binding FlareGhostSpread}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.GhostAspect}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareGhostAspect}" />
+                  </Grid>
+                  <Slider Minimum="20" Maximum="100" Value="{Binding FlareGhostAspect}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.GhostBlur}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareGhostBlur}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding FlareGhostBlur}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.GhostFringe}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareGhostFringe}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding FlareGhostFringe}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4,0,4">
+                    <TextBlock Text="{DynamicResource Flare.GhostShape}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding FlareGhostShapeChoices}" SelectedItem="{Binding FlareGhostShapeChoice}" MinWidth="150">
+                      <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                  </Grid>
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4,0,4">
+                    <TextBlock Text="{DynamicResource Flare.GhostFill}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding FlareGhostFillChoices}" SelectedItem="{Binding FlareGhostFillChoice}" MinWidth="150">
+                      <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                  </Grid>
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4,0,4">
+                    <TextBlock Text="{DynamicResource Flare.GhostColor}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding FlareGhostColorChoices}" SelectedItem="{Binding FlareGhostColorChoice}" MinWidth="150">
+                      <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                  </Grid>
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4,0,4">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="{DynamicResource Flare.UseAxis}" VerticalAlignment="Center" />
+                      <ctl:HintIcon Text="{DynamicResource FlareAxisHint}" />
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding FlareUseAxis}" />
+                  </Grid>
+                </StackPanel>
+                <ToggleButton Classes="flaresection" IsChecked="{Binding FlareOpenDirt}">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <PathIcon Data="{StaticResource IconBlur}" Width="14" Height="14" />
+                    <TextBlock Grid.Column="1" Text="{DynamicResource FlareSecDirt}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <PathIcon Grid.Column="2" Classes="chevron" Data="{StaticResource IconChevronDown}" Width="12" Height="12" />
+                  </Grid>
+                </ToggleButton>
+                <StackPanel IsVisible="{Binding FlareOpenDirt}" Spacing="2" Margin="0,2,0,6">
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.Dirt}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareDirt}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding FlareDirt}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.DirtBlur}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareDirtBlur}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding FlareDirtBlur}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.DirtGrunge}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareDirtGrunge}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding FlareDirtGrunge}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.DirtScale}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareDirtScale}" />
+                  </Grid>
+                  <Slider Minimum="20" Maximum="200" Value="{Binding FlareDirtScale}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.DirtDensity}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareDirtDensity}" />
+                  </Grid>
+                  <Slider Minimum="20" Maximum="200" Value="{Binding FlareDirtDensity}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4,0,4">
+                    <TextBlock Text="{DynamicResource Flare.DirtKind}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding FlareDirtKindChoices}" SelectedItem="{Binding FlareDirtKindChoice}" MinWidth="150">
+                      <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                  </Grid>
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4,0,4">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="{DynamicResource Flare.DirtLightOnly}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding FlareDirtLightOnly}" />
+                  </Grid>
+                </StackPanel>
+                <ToggleButton Classes="flaresection" IsChecked="{Binding FlareOpenRain}">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <PathIcon Data="{StaticResource IconWater}" Width="14" Height="14" />
+                    <TextBlock Grid.Column="1" Text="{DynamicResource FlareSecRain}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <PathIcon Grid.Column="2" Classes="chevron" Data="{StaticResource IconChevronDown}" Width="12" Height="12" />
+                  </Grid>
+                </ToggleButton>
+                <StackPanel IsVisible="{Binding FlareOpenRain}" Spacing="2" Margin="0,2,0,6">
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.Rain}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareRain}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding FlareRain}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.RainSize}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareRainSize}" />
+                  </Grid>
+                  <Slider Minimum="30" Maximum="300" Value="{Binding FlareRainSize}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.RainVariation}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareRainVariation}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding FlareRainVariation}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.RainBlur}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareRainBlur}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding FlareRainBlur}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.RainRefraction}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareRainRefraction}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding FlareRainRefraction}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.RainHighlight}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareRainHighlight}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding FlareRainHighlight}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource Flare.RainStreaks}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding FlareRainStreaks}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding FlareRainStreaks}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4,0,4">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="{DynamicResource Flare.RainLightOnly}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding FlareRainLightOnly}" />
+                  </Grid>
+                </StackPanel>
+              </StackPanel>
+            </StackPanel>
+
+            <!-- Basic looks -->
+            <StackPanel IsVisible="{Binding IsBasicLooks}" Spacing="6">
+              <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                <TextBlock Text="{DynamicResource FilterStrength}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="value" Text="{Binding FilterStrength, StringFormat={}{0} %}" />
+              </Grid>
+              <Slider Minimum="0" Maximum="100" Value="{Binding FilterStrength}" TickFrequency="1" IsSnapToTickEnabled="True" IsEnabled="{Binding HasFilter}" />
+
+              <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="{DynamicResource FilterLooks}" Classes="section" Margin="0" VerticalAlignment="Center" />
+                  <ctl:HintIcon Text="{DynamicResource FilterLibraryHint}" />
+                </StackPanel>
+                <ComboBox Grid.Column="1" ItemsSource="{Binding LookCategories}" SelectedItem="{Binding LookCategory}" MinWidth="140">
+                  <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                </ComboBox>
+              </Grid>
+              <ItemsControl ItemsSource="{Binding VisibleFilters}" IsVisible="{Binding ShowLookTiles}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Columns="3" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:FilterItem">
+                    <Border Classes="filtertile" Classes.selected="{Binding IsSelected}" Margin="0,0,4,4" Tag="{Binding}"
+                            PointerPressed="OnFilterPressed" ToolTip.Tip="{Binding SourceLabel}">
+                      <Border.ContextMenu>
+                        <ContextMenu IsVisible="{Binding CanDelete}">
+                          <MenuItem Header="{DynamicResource BtnDelete}"
+                                    Command="{Binding $parent[UserControl].((vm:EditViewModel)DataContext).DeleteLutCommand}" CommandParameter="{Binding}">
+                            <MenuItem.Icon><PathIcon Data="{StaticResource IconDeleteOutline}" /></MenuItem.Icon>
+                          </MenuItem>
+                        </ContextMenu>
+                      </Border.ContextMenu>
+                      <Grid>
+                      <StackPanel Spacing="4">
+                        <ctl:ThumbImage Bitmap="{Binding Preview}" Height="60" />
+                        <TextBlock Text="{Binding Label}" Classes="small" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" />
+                      </StackPanel>
+                      <Button Classes="heart" Classes.on="{Binding IsFavorite}" IsVisible="{Binding CanFavorite}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                              Command="{Binding $parent[UserControl].((vm:EditViewModel)DataContext).ToggleFavoriteCommand}" CommandParameter="{Binding}"
+                              ToolTip.Tip="{DynamicResource TipFavorite}">
+                        <Panel>
+                          <PathIcon Classes="off" Data="{StaticResource IconHeartOutline}" />
+                          <PathIcon Classes="on" Data="{StaticResource IconHeart}" />
+                        </Panel>
+                      </Button>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <!-- Own recipes: below the looks, divided by a line; click applies, right click manages -->
+              <StackPanel IsVisible="{Binding ShowRecipes}" Spacing="6">
+                <Border Classes="hdivider" Margin="0,6,0,2" IsVisible="{Binding ShowLookTiles}" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{DynamicResource RecipesTitle}" Classes="section" Margin="0" VerticalAlignment="Center" />
+                    <ctl:HintIcon Text="{DynamicResource RecipesHint}" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Classes="icon" Command="{Binding ImportRecipesCommand}" ToolTip.Tip="{DynamicResource TipRecipeImport}">
+                    <PathIcon Data="{StaticResource IconImport}" />
+                  </Button>
+                </Grid>
+                <TextBlock Text="{DynamicResource RecipesEmpty}" Classes="muted small" TextWrapping="Wrap" IsVisible="{Binding HasNoRecipes}" />
+                <ItemsControl ItemsSource="{Binding VisibleRecipes}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:RecipeItem">
+                      <Border Classes="filtertile" Margin="0,0,4,4" Tag="{Binding}" PointerPressed="OnRecipePressed" ToolTip.Tip="{Binding Label}">
+                        <Border.ContextMenu>
+                          <ContextMenu>
+                            <MenuItem Header="{DynamicResource MenuRecipeColor}" Command="{Binding $parent[UserControl].((vm:EditViewModel)DataContext).ApplyRecipeColorCommand}" CommandParameter="{Binding}">
+                              <MenuItem.Icon><PathIcon Data="{StaticResource IconTune}" /></MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="{DynamicResource MenuRecipeLooks}" Command="{Binding $parent[UserControl].((vm:EditViewModel)DataContext).ApplyRecipeLooksCommand}" CommandParameter="{Binding}">
+                              <MenuItem.Icon><PathIcon Data="{StaticResource IconPaletteSwatch}" /></MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="{DynamicResource MenuRecipeEffects}" Command="{Binding $parent[UserControl].((vm:EditViewModel)DataContext).ApplyRecipeEffectsCommand}" CommandParameter="{Binding}">
+                              <MenuItem.Icon><PathIcon Data="{StaticResource IconBlurRadial}" /></MenuItem.Icon>
+                            </MenuItem>
+                            <Separator />
+                            <MenuItem Header="{DynamicResource BtnRename}" Command="{Binding $parent[UserControl].((vm:EditViewModel)DataContext).RenameRecipeCommand}" CommandParameter="{Binding}">
+                              <MenuItem.Icon><PathIcon Data="{StaticResource IconPencilOutline}" /></MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="{DynamicResource MenuRecipeExport}" Command="{Binding $parent[UserControl].((vm:EditViewModel)DataContext).ExportRecipeCommand}" CommandParameter="{Binding}">
+                              <MenuItem.Icon><PathIcon Data="{StaticResource IconExport}" /></MenuItem.Icon>
+                            </MenuItem>
+                            <Separator />
+                            <MenuItem Header="{DynamicResource BtnDelete}" Command="{Binding $parent[UserControl].((vm:EditViewModel)DataContext).DeleteRecipeCommand}" CommandParameter="{Binding}">
+                              <MenuItem.Icon><PathIcon Data="{StaticResource IconDeleteOutline}" /></MenuItem.Icon>
+                            </MenuItem>
+                          </ContextMenu>
+                        </Border.ContextMenu>
+                        <Grid>
+                          <StackPanel Spacing="4">
+                            <ctl:ThumbImage Bitmap="{Binding Preview}" Height="60" />
+                            <TextBlock Text="{Binding Label}" Classes="small" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" />
+                          </StackPanel>
+                          <Button Classes="heart" Classes.on="{Binding IsFavorite}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                  Command="{Binding $parent[UserControl].((vm:EditViewModel)DataContext).ToggleRecipeFavoriteCommand}" CommandParameter="{Binding}"
+                                  ToolTip.Tip="{DynamicResource TipFavorite}">
+                            <Panel>
+                              <PathIcon Classes="off" Data="{StaticResource IconHeartOutline}" />
+                              <PathIcon Classes="on" Data="{StaticResource IconHeart}" />
+                            </Panel>
+                          </Button>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </StackPanel>
+
+            <!-- Extended looks -->
+            <StackPanel IsVisible="{Binding IsExtendedLooks}" Spacing="6">
+              <!-- Fixed room for up to five sliders and the subject option: the look tiles below never jump. -->
+              <Panel MinHeight="{x:Static vm:EditViewModel.StyleSliderAreaHeight}">
+              <TextBlock Text="{DynamicResource StylePick}" Classes="muted small" IsVisible="{Binding !HasStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              <StackPanel IsVisible="{Binding HasStyle}" Spacing="2">
+                <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                  <TextBlock Text="{DynamicResource MaskBlur}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Classes="value" Text="{Binding StyleStrength}" />
+                </Grid>
+                <Slider Minimum="0" Maximum="100" Value="{Binding StyleStrength}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                <StackPanel IsVisible="{Binding HasStyleHueA}">
+                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" Classes="sliderhead">
+                    <TextBlock Text="{Binding StyleHueALabel}" VerticalAlignment="Center" />
+                    <Border Grid.Column="1" Width="14" Height="14" CornerRadius="7" Background="{Binding StyleHueABrush}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="value" Text="{Binding StyleHueA, StringFormat={}{0}°}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="359" Value="{Binding StyleHueA}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                </StackPanel>
+                <StackPanel IsVisible="{Binding HasStyleHueB}">
+                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" Classes="sliderhead">
+                    <TextBlock Text="{Binding StyleHueBLabel}" VerticalAlignment="Center" />
+                    <Border Grid.Column="1" Width="14" Height="14" CornerRadius="7" Background="{Binding StyleHueBBrush}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="value" Text="{Binding StyleHueB, StringFormat={}{0}°}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="359" Value="{Binding StyleHueB}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                </StackPanel>
+                <StackPanel IsVisible="{Binding HasStyleParamA}">
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{Binding StyleParamALabel}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding StyleParamA}" />
+                  </Grid>
+                  <Slider Minimum="{Binding StyleParamAMinimum}" Maximum="100" Value="{Binding StyleParamA}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                </StackPanel>
+                <StackPanel IsVisible="{Binding HasStyleParamB}">
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{Binding StyleParamBLabel}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding StyleParamB}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding StyleParamB}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                </StackPanel>
+                <StackPanel IsVisible="{Binding HasStyleGeometry}" Spacing="2">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" Margin="0,2,0,4" IsVisible="{Binding HasStyleShape}">
+                    <ComboBox ItemsSource="{Binding StyleShapes}" SelectedItem="{Binding StyleShapeChoice}" HorizontalAlignment="Stretch" ToolTip.Tip="{DynamicResource TipStyleShape}">
+                      <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding StyleBlends}" SelectedItem="{Binding StyleBlendChoice}" MinWidth="150"
+                              IsVisible="{Binding HasStyleBlend}" ToolTip.Tip="{DynamicResource TipStyleBlend}">
+                      <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                  </Grid>
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="{DynamicResource StyleGeoSize}" VerticalAlignment="Center" />
+                      <ctl:HintIcon Text="{DynamicResource StyleGeoHint}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding StyleSize}" />
+                  </Grid>
+                  <Slider Minimum="3" Maximum="150" Value="{Binding StyleSize}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                    <TextBlock Text="{DynamicResource StyleGeoFeather}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding StyleFeather}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="100" Value="{Binding StyleFeather}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  <StackPanel IsVisible="{Binding HasStyleAngle}">
+                    <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+                      <TextBlock Text="{DynamicResource StyleGeoAngle}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Classes="value" Text="{Binding StyleAngle, StringFormat={}{0}°}" />
+                    </Grid>
+                    <Slider Minimum="-180" Maximum="180" Value="{Binding StyleAngle}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                  </StackPanel>
+                </StackPanel>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding HasStyleSubject}" ToolTip.Tip="{DynamicResource StyleOnlySubjectTip}">
+                  <TextBlock Text="{DynamicResource StyleOnlySubject}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                  <ToggleSwitch Grid.Column="1" IsChecked="{Binding StyleOnlySubject}" />
+                </Grid>
+              </StackPanel>
+              </Panel>
+              <Border Classes="hintcard" IsVisible="{Binding StyleNeedsMask}">
+                <TextBlock Text="{DynamicResource StyleNeedsMask}" Classes="small" TextWrapping="Wrap" />
+              </Border>
+              <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+                <TextBlock Text="{DynamicResource FilterLooks}" Classes="section" Margin="0" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" ItemsSource="{Binding StyleCategories}" SelectedItem="{Binding StyleCategory}" MinWidth="150">
+                  <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                </ComboBox>
+              </Grid>
+              <ItemsControl ItemsSource="{Binding VisibleStyles}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Columns="3" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:StyleItem">
+                    <Border Classes="filtertile" Classes.selected="{Binding IsSelected}" Margin="0,0,4,4" Tag="{Binding}" PointerPressed="OnStylePressed">
+                      <Grid>
+                      <StackPanel Spacing="4">
+                        <ctl:ThumbImage Bitmap="{Binding Preview}" Height="60" />
+                        <TextBlock Text="{Binding Label}" Classes="small" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" />
+                      </StackPanel>
+                      <Button Classes="heart" Classes.on="{Binding IsFavorite}" IsVisible="{Binding CanFavorite}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                              Command="{Binding $parent[UserControl].((vm:EditViewModel)DataContext).ToggleFavoriteCommand}" CommandParameter="{Binding}"
+                              ToolTip.Tip="{DynamicResource TipFavorite}">
+                        <Panel>
+                          <PathIcon Classes="off" Data="{StaticResource IconHeartOutline}" />
+                          <PathIcon Classes="on" Data="{StaticResource IconHeart}" />
+                        </Panel>
+                      </Button>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+  </Grid>
+</UserControl>

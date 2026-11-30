@@ -1,0 +1,147 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>PICTUREit.App</RootNamespace>
+    <AssemblyName>PICTUREit</AssemblyName>
+    <AssemblyTitle>PICTUREit</AssemblyTitle>
+    <Description>PICTUREit – fast image viewer with tools for game developers</Description>
+    <ApplicationIcon>Assets\pictureit.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Compiled bindings everywhere (x:DataType): binding errors fail the build instead of failing silently at runtime -->
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- Lower idle memory (terminal servers): workstation GC that returns memory to Windows more eagerly -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+
+    <!-- Always self-contained for 64-bit Windows: every build and publish carries the .NET runtime, nothing has to be installed
+         on the target PC (also when publishing from Visual Studio). -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <!-- Release: ReadyToRun (precompiled) – fast start without JIT warm-up; the output grows by about a third. -->
+    <PublishReadyToRun Condition="'$(Configuration)' == 'Release'">true</PublishReadyToRun>
+    <PublishReadyToRun Condition="'$(Configuration)' != 'Release'">false</PublishReadyToRun>
+
+    <!-- Release build (Visual Studio or dotnet build -c Release): also publish to artifacts\publish\PICTUREit, build the portable ZIP
+         and compile the setup with Inno Setup 6 if it is installed. Off with -p:PICTUREitSetup=false (build\publish.ps1 does that). -->
+    <PICTUREitSetup Condition="'$(PICTUREitSetup)' == '' and '$(Configuration)' == 'Release'">true</PICTUREitSetup>
+    <PICTUREitRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\'))</PICTUREitRoot>
+    <PICTUREitArtifacts>$(PICTUREitRoot)artifacts</PICTUREitArtifacts>
+    <PICTUREitPublishDir>$(PICTUREitArtifacts)\publish\PICTUREit</PICTUREitPublishDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+    <RuntimeHostConfigurationOption Include="System.GC.RetainVM" Value="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="Avalonia.Controls.ColorPicker" />
+    <PackageReference Include="Avalonia.Diagnostics" Condition="'$(Configuration)' == 'Debug'" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PICTUREit.Core\PICTUREit.Core.csproj" />
+    <ProjectReference Include="..\PICTUREit.Platform.Windows\PICTUREit.Platform.Windows.csproj" />
+  </ItemGroup>
+
+  <!-- ImageMagick fallback decoder. Build without it: dotnet build -p:PICTUREitMagick=false -->
+  <PropertyGroup>
+    <PICTUREitMagick Condition="'$(PICTUREitMagick)' == ''">true</PICTUREitMagick>
+    <DefineConstants Condition="'$(PICTUREitMagick)' == 'true'">$(DefineConstants);MAGICK</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(PICTUREitMagick)' == 'true'">
+    <ProjectReference Include="..\PICTUREit.Codecs.Magick\PICTUREit.Codecs.Magick.csproj" />
+  </ItemGroup>
+
+  <!-- Shipped next to the app: licenses (About) and README -->
+  <ItemGroup>
+    <None Include="..\..\licenses\**\*" Link="licenses\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\README.md" Link="README.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- ===================================================================== Release: publish + portable ZIP + setup -->
+
+  <Target Name="PICTUREitPublishAfterBuild" AfterTargets="Build"
+          Condition="'$(PICTUREitSetup)' == 'true' and '$(PICTUREitInner)' != 'true' and '$(_IsPublishing)' != 'true' and '$(PublishProfile)' == '' and '$(DeployOnBuild)' != 'true' and '$(DesignTimeBuild)' != 'true' and '$(BuildingForLiveUnitTesting)' != 'true'"
+          DependsOnTargets="_PICTUREitPublishNow;PICTUREitSetupCompile;PICTUREitPortableZip" />
+
+  <Target Name="_PICTUREitPublishNow">
+    <Message Importance="high" Text="PICTUREit: publishing self-contained to $(PICTUREitPublishDir) ..." />
+    <RemoveDir Directories="$(PICTUREitPublishDir)" />
+    <Exec Command="dotnet publish &quot;$(MSBuildProjectFullPath)&quot; -c $(Configuration) -r $(RuntimeIdentifier) --self-contained true --no-build &quot;-p:Platform=$(Platform)&quot; -p:PICTUREitInner=true -p:CopyOutputSymbolsToPublishDirectory=false -o &quot;$(PICTUREitPublishDir)&quot;" />
+  </Target>
+
+  <!-- Publish from Visual Studio (profile Release-win-x64) or dotnet publish -c Release: build the setup afterwards. -->
+  <Target Name="PICTUREitSetupAfterPublish" AfterTargets="Publish"
+          Condition="'$(PICTUREitSetup)' == 'true' and '$(PICTUREitInner)' != 'true' and '$(DesignTimeBuild)' != 'true'"
+          DependsOnTargets="_PICTUREitUsePublishDir;PICTUREitSetupCompile;PICTUREitPortableZip" />
+
+  <Target Name="_PICTUREitUsePublishDir">
+    <PropertyGroup>
+      <PICTUREitPublishDir>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(PublishDir)'))).TrimEnd('\'))</PICTUREitPublishDir>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="PICTUREitSetupCompile">
+    <PropertyGroup>
+      <_PICTUREitIssDir>$(PICTUREitRoot)build\installer</_PICTUREitIssDir>
+      <_PICTUREitIsccReg>$([MSBuild]::GetRegistryValueFromView('HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1', 'InstallLocation', null, RegistryView.Registry32, RegistryView.Registry64))</_PICTUREitIsccReg>
+      <PICTUREitIscc Condition="'$(PICTUREitIscc)' == '' and '$(_PICTUREitIsccReg)' != '' and Exists('$(_PICTUREitIsccReg)\ISCC.exe')">$(_PICTUREitIsccReg)\ISCC.exe</PICTUREitIscc>
+      <PICTUREitIscc Condition="'$(PICTUREitIscc)' == '' and Exists('$(MSBuildProgramFiles32)\Inno Setup 6\ISCC.exe')">$(MSBuildProgramFiles32)\Inno Setup 6\ISCC.exe</PICTUREitIscc>
+      <PICTUREitIscc Condition="'$(PICTUREitIscc)' == '' and Exists('$(ProgramW6432)\Inno Setup 6\ISCC.exe')">$(ProgramW6432)\Inno Setup 6\ISCC.exe</PICTUREitIscc>
+      <PICTUREitIscc Condition="'$(PICTUREitIscc)' == '' and Exists('$(LOCALAPPDATA)\Programs\Inno Setup 6\ISCC.exe')">$(LOCALAPPDATA)\Programs\Inno Setup 6\ISCC.exe</PICTUREitIscc>
+    </PropertyGroup>
+
+    <!-- The runtime must be in the output – otherwise the setup would need .NET on the target PC. -->
+    <Error Condition="!Exists('$(PICTUREitPublishDir)\coreclr.dll')"
+           Text="PICTUREit: $(PICTUREitPublishDir) is not self-contained (coreclr.dll missing) – the setup was not built." />
+    <Warning Condition="'$(PICTUREitIscc)' == ''"
+             Text="PICTUREit: Inno Setup 6 (ISCC.exe) not found – app published to $(PICTUREitPublishDir), setup skipped. https://jrsoftware.org/isinfo.php" />
+    <Message Condition="'$(PICTUREitIscc)' != ''" Importance="high" Text="PICTUREit: building the setup with $(PICTUREitIscc) ..." />
+    <Exec Condition="'$(PICTUREitIscc)' != ''" WorkingDirectory="$(_PICTUREitIssDir)"
+          Command="&quot;$(PICTUREitIscc)&quot; /Q &quot;/DAppVersion=$(Version)&quot; &quot;/DSourceDir=$(PICTUREitPublishDir)&quot; &quot;/DOutputDir=$(PICTUREitArtifacts)&quot; pictureit.iss" />
+    <Message Condition="'$(PICTUREitIscc)' != ''" Importance="high" Text="PICTUREit: setup → $(PICTUREitArtifacts)\pictureit_v$(Version)_setup.exe" />
+  </Target>
+
+  <!-- Portable ZIP (with the PICTUREit.portable marker: data in .\data) and SHA-256 files for ZIP and setup – same output as build\publish.ps1. -->
+  <Target Name="PICTUREitPortableZip">
+    <PropertyGroup>
+      <_PICTUREitName>pictureit_v$(Version)</_PICTUREitName>
+      <_PICTUREitStaging>$(PICTUREitArtifacts)\$(_PICTUREitName)_portable</_PICTUREitStaging>
+      <_PICTUREitZip>$(PICTUREitArtifacts)\$(_PICTUREitName)_portable.zip</_PICTUREitZip>
+      <_PICTUREitSetupExe>$(PICTUREitArtifacts)\$(_PICTUREitName)_setup.exe</_PICTUREitSetupExe>
+    </PropertyGroup>
+    <ItemGroup>
+      <_PICTUREitPortableFiles Include="$(PICTUREitPublishDir)\**\*" />
+    </ItemGroup>
+    <RemoveDir Directories="$(_PICTUREitStaging)" />
+    <Delete Files="$(_PICTUREitZip);$(_PICTUREitZip).sha256" />
+    <Copy SourceFiles="@(_PICTUREitPortableFiles)" DestinationFiles="@(_PICTUREitPortableFiles->'$(_PICTUREitStaging)\PICTUREit\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <WriteLinesToFile File="$(_PICTUREitStaging)\PICTUREit\PICTUREit.portable" Lines="Portable mode: settings, LUTs and the thumbnail cache are stored in .\data" Overwrite="true" />
+    <ZipDirectory SourceDirectory="$(_PICTUREitStaging)" DestinationFile="$(_PICTUREitZip)" Overwrite="true" />
+    <RemoveDir Directories="$(_PICTUREitStaging)" />
+    <GetFileHash Files="$(_PICTUREitZip)" Algorithm="SHA256" HashEncoding="hex">
+      <Output TaskParameter="Hash" PropertyName="_PICTUREitZipHash" />
+    </GetFileHash>
+    <WriteLinesToFile File="$(_PICTUREitZip).sha256" Lines="$(_PICTUREitZipHash.ToLowerInvariant())  $(_PICTUREitName)_portable.zip" Overwrite="true" />
+    <Message Importance="high" Text="PICTUREit: portable → $(_PICTUREitZip)" />
+    <GetFileHash Condition="Exists('$(_PICTUREitSetupExe)')" Files="$(_PICTUREitSetupExe)" Algorithm="SHA256" HashEncoding="hex">
+      <Output TaskParameter="Hash" PropertyName="_PICTUREitSetupHash" />
+    </GetFileHash>
+    <WriteLinesToFile Condition="Exists('$(_PICTUREitSetupExe)')" File="$(_PICTUREitSetupExe).sha256"
+                      Lines="$(_PICTUREitSetupHash.ToLowerInvariant())  $(_PICTUREitName)_setup.exe" Overwrite="true" />
+  </Target>
+
+</Project>

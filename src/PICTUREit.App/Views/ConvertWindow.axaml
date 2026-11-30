@@ -1,0 +1,197 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:PICTUREit.App.ViewModels"
+        xmlns:ctl="using:PICTUREit.App.Controls"
+        xmlns:views="using:PICTUREit.App.Views"
+        x:Class="PICTUREit.App.Views.ConvertWindow"
+        x:DataType="vm:ConvertViewModel"
+        Title="{Binding Title}"
+        Icon="/Assets/pictureit.ico"
+        Width="680" Height="800" MinWidth="620" MinHeight="420"
+        WindowStartupLocation="CenterScreen"
+        Classes="dialog">
+  <Window.Styles>
+    <!-- All buttons of this window share one width (house rule) -->
+    <Style Selector="Button.fixed">
+      <Setter Property="Width" Value="172" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+  </Window.Styles>
+  <DockPanel Margin="24,20,24,20" MaxWidth="820">
+    <!-- Heading -->
+    <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="0,0,0,12">
+      <TextBlock Text="{Binding Title}" Classes="h2" />
+      <TextBlock Text="{Binding CountText}" Classes="muted small" />
+    </StackPanel>
+
+    <!-- Pictures | slideshow video -->
+    <UniformGrid DockPanel.Dock="Top" Columns="2" ColumnSpacing="6" Margin="0,0,0,12" IsVisible="{Binding CanSlideshow}" HorizontalAlignment="Left" Width="420">
+      <RadioButton Classes="segment" GroupName="convmode" IsChecked="{Binding IsPicturesTab}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+        <ctl:IconLabel Icon="{StaticResource IconImageMultipleOutline}" Text="{DynamicResource ConvModePictures}" />
+      </RadioButton>
+      <RadioButton Classes="segment" GroupName="convmode" IsChecked="{Binding IsSlideshowTab}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+        <ctl:IconLabel Icon="{StaticResource IconSlideshow}" Text="{DynamicResource ConvModeSlideshow}" />
+      </RadioButton>
+    </UniformGrid>
+
+    <views:SlideshowExportView DataContext="{Binding Slideshow}" IsVisible="{Binding $parent[Window].((vm:ConvertViewModel)DataContext).IsSlideshowTab}" />
+
+    <DockPanel IsVisible="{Binding IsPicturesTab}">
+      <!-- Options (convert dialog, before the start) -->
+      <StackPanel DockPanel.Dock="Top" Spacing="10" IsVisible="{Binding CanEditOptions}" Margin="0,0,0,12">
+        <Grid ColumnDefinitions="Auto,*">
+          <TextBlock Text="{DynamicResource ConvPresets}" Classes="small muted" VerticalAlignment="Center" Margin="0,0,12,0" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Classes="fixed" Command="{Binding UsePresetCommand}" CommandParameter="web">
+              <ctl:IconLabel Icon="{StaticResource IconWeb}" Text="{DynamicResource ConvPreset_web}" />
+            </Button>
+            <Button Classes="fixed" Command="{Binding UsePresetCommand}" CommandParameter="mail">
+              <ctl:IconLabel Icon="{StaticResource IconEmailOutline}" Text="{DynamicResource ConvPreset_mail}" />
+            </Button>
+            <Button Classes="fixed" Command="{Binding UsePresetCommand}" CommandParameter="original">
+              <ctl:IconLabel Icon="{StaticResource IconArrowCollapseAll}" Text="{DynamicResource ConvPreset_original}" />
+            </Button>
+          </StackPanel>
+        </Grid>
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="{DynamicResource ConvFormat}" Classes="small muted" />
+            <ComboBox ItemsSource="{Binding Formats}" SelectedItem="{Binding Format}" HorizontalAlignment="Stretch" MinWidth="0">
+              <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Spacing="4">
+            <TextBlock Text="{DynamicResource ConvMaxSide}" Classes="small muted" />
+            <ComboBox ItemsSource="{Binding Sizes}" SelectedItem="{Binding Size}" HorizontalAlignment="Stretch" MinWidth="0">
+              <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+        </Grid>
+        <!-- Custom size: kind + value -->
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="12" IsVisible="{Binding IsCustomSize}">
+          <ComboBox ItemsSource="{Binding ResizeKinds}" SelectedItem="{Binding ResizeBy}" HorizontalAlignment="Stretch" MinWidth="0">
+            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+          </ComboBox>
+          <Grid Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <NumericUpDown Value="{Binding CustomValue}" Minimum="1" Maximum="{Binding CustomMaximum}" Increment="10" FormatString="0" HorizontalAlignment="Stretch" />
+            <TextBlock Grid.Column="1" Text="{Binding CustomUnit}" Classes="muted" VerticalAlignment="Center" />
+          </Grid>
+        </Grid>
+        <StackPanel Spacing="2" IsVisible="{Binding HasQuality}">
+          <TextBlock Text="{Binding QualityText}" Classes="small muted" />
+          <Slider Minimum="1" Maximum="100" Value="{Binding Quality}" TickFrequency="1" IsSnapToTickEnabled="True" />
+        </StackPanel>
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+          <StackPanel Spacing="4" VerticalAlignment="Center">
+            <TextBlock Text="{DynamicResource ConvTarget}" Classes="small muted" />
+            <TextBlock Text="{Binding OutputFolderText}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding OutputFolderText}" />
+          </StackPanel>
+          <Button Grid.Column="1" Command="{Binding ResetFolderCommand}" IsVisible="{Binding UsesOutputFolder}" VerticalAlignment="Bottom"
+                  ToolTip.Tip="{DynamicResource ConvNextToOriginal}">
+            <PathIcon Data="{StaticResource IconRestore}" Width="14" Height="14" />
+          </Button>
+          <Button Grid.Column="2" Classes="fixed" x:Name="ChooseFolder" VerticalAlignment="Bottom">
+            <ctl:IconLabel Icon="{StaticResource IconFolderOpenOutline}" Text="{DynamicResource ConvChooseFolder}" />
+          </Button>
+        </Grid>
+        <StackPanel Spacing="4">
+          <TextBlock Text="{DynamicResource ConvName}" Classes="small muted" />
+          <TextBox Text="{Binding NamePattern}" ToolTip.Tip="{DynamicResource TipConvName}" HorizontalAlignment="Stretch" />
+        </StackPanel>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <Border Classes="pill" HorizontalAlignment="Left" VerticalAlignment="Center">
+            <TextBlock Text="{Binding NamePreview}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding NamePreview}" />
+          </Border>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="20">
+            <StackPanel Orientation="Horizontal" Spacing="8" ToolTip.Tip="{DynamicResource TipConvRemoveMetadata}">
+              <TextBlock Text="{DynamicResource ConvRemoveMetadata}" VerticalAlignment="Center" />
+              <ToggleSwitch IsChecked="{Binding RemoveMetadata}" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="{DynamicResource ConvKeepDate}" VerticalAlignment="Center" />
+              <ToggleSwitch IsChecked="{Binding KeepDate}" VerticalAlignment="Center" />
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+        <!-- Batch editing: copied settings or a saved recipe on every picture -->
+        <Border Classes="card" Padding="12,10">
+          <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel Spacing="2">
+                <TextBlock Text="{DynamicResource ConvBatch}" FontWeight="SemiBold" />
+                <TextBlock Text="{DynamicResource ConvBatchHint}" Classes="small muted" TextWrapping="Wrap" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="1" IsChecked="{Binding UseRecipe}" VerticalAlignment="Center" />
+            </Grid>
+            <StackPanel IsVisible="{Binding UseRecipe}" Spacing="8">
+              <TextBlock Text="{DynamicResource ConvNoRecipe}" Classes="small muted" TextWrapping="Wrap" IsVisible="{Binding !HasRecipes}" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding HasRecipes}">
+                <ComboBox ItemsSource="{Binding Recipes}" SelectedItem="{Binding SelectedRecipe}" HorizontalAlignment="Stretch" MinWidth="0">
+                  <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:RecipeChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Grid.Column="1" Command="{Binding DeleteRecipeCommand}" IsEnabled="{Binding CanDeleteRecipe}" ToolTip.Tip="{DynamicResource TipRecipeDelete}">
+                  <PathIcon Data="{StaticResource IconDeleteOutline}" Width="14" Height="14" />
+                </Button>
+              </Grid>
+              <WrapPanel IsVisible="{Binding HasRecipe}">
+                <CheckBox IsChecked="{Binding ApplyAdjust}" IsEnabled="{Binding RecipeHasAdjust}" Content="{DynamicResource RecipeAdjust}" Margin="0,0,16,0" />
+                <CheckBox IsChecked="{Binding ApplyLook}" IsEnabled="{Binding RecipeHasLook}" Content="{DynamicResource RecipeLook}" Margin="0,0,16,0" />
+                <CheckBox IsChecked="{Binding ApplyStyle}" IsEnabled="{Binding RecipeHasStyle}" Content="{DynamicResource RecipeStyle}" Margin="0,0,16,0" />
+                <CheckBox IsChecked="{Binding ApplyEffects}" IsEnabled="{Binding RecipeHasEffects}" Content="{DynamicResource RecipeEffects}" />
+              </WrapPanel>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <!-- Progress, summary and buttons (main action right) -->
+      <StackPanel DockPanel.Dock="Bottom" Spacing="10" Margin="0,12,0,0">
+        <ProgressBar Value="{Binding Progress}" Maximum="1" Height="4" MinHeight="4" IsVisible="{Binding !ShowStart}" />
+        <TextBlock Text="{Binding Summary}" Classes="small muted" TextWrapping="Wrap" />
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Button Classes="fixed" Command="{Binding OpenFolderCommand}">
+            <ctl:IconLabel Icon="{StaticResource IconFolderOpenOutline}" Text="{DynamicResource ConvOpenFolder}" />
+          </Button>
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+            <Button Command="{Binding CancelCommand}" IsVisible="{Binding ShowStart}" Classes="fixed">
+              <ctl:IconLabel Icon="{StaticResource IconClose}" Text="{DynamicResource BtnCancel}" />
+            </Button>
+            <Button Command="{Binding CancelCommand}" IsVisible="{Binding ShowCancel}" Classes="fixed">
+              <ctl:IconLabel Icon="{StaticResource IconStop}" Text="{DynamicResource ConvStop}" />
+            </Button>
+            <Button Command="{Binding CloseCommand}" IsVisible="{Binding ShowClose}" Classes="fixed primary" IsDefault="True">
+              <ctl:IconLabel Icon="{StaticResource IconCheck}" Text="{DynamicResource BtnClose}" />
+            </Button>
+            <Button Command="{Binding StartCommand}" IsVisible="{Binding ShowStart}" Classes="fixed primary" IsDefault="True">
+              <ctl:IconLabel Icon="{StaticResource IconSwapHorizontal}" Text="{DynamicResource ConvStart}" />
+            </Button>
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+
+      <!-- Files -->
+      <Border Classes="card" Padding="0">
+        <ListBox ItemsSource="{Binding Items}" Background="Transparent" SelectionMode="Single">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:ConvertItem">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="2,2">
+                <Panel Width="16" Height="16" VerticalAlignment="Top" Margin="0,2,0,0">
+                  <PathIcon Data="{StaticResource IconCheckCircleOutline}" Width="16" Height="16" Foreground="{DynamicResource BrushAccent}" IsVisible="{Binding IsDone}" />
+                  <PathIcon Data="{StaticResource IconInformationOutline}" Width="16" Height="16" Classes="muted" IsVisible="{Binding IsSkipped}" />
+                  <PathIcon Data="{StaticResource IconAlertCircleOutline}" Width="16" Height="16" Foreground="{DynamicResource BrushDanger}" IsVisible="{Binding IsFailed}" />
+                  <PathIcon Data="{StaticResource IconClockOutline}" Width="16" Height="16" Opacity="0.5" IsVisible="{Binding IsPending}" />
+                </Panel>
+                <StackPanel Grid.Column="1" Spacing="1">
+                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Path}" />
+                  <TextBlock Text="{Binding Detail}" Classes="small muted" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Detail}"
+                             IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+                <TextBlock Grid.Column="2" Text="{Binding SizeText}" Classes="small muted" VerticalAlignment="Top" Margin="0,2,0,0" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Border>
+    </DockPanel>
+  </DockPanel>
+</Window>

@@ -1,0 +1,101 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PICTUREit.App.ViewModels"
+             xmlns:ctl="using:PICTUREit.App.Controls"
+             x:Class="PICTUREit.App.Views.ThumbCacheView"
+             x:DataType="vm:ThumbCacheViewModel">
+  <DockPanel>
+    <!-- Toolbar -->
+    <Border DockPanel.Dock="Top" Classes="bar" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="0,0,0,1" Padding="12,8">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Border Classes="pill accent" Padding="10,4">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <PathIcon Data="{StaticResource IconDatabaseSearchOutline}" />
+              <TextBlock Text="{Binding Kind}" />
+            </StackPanel>
+          </Border>
+          <Border Classes="pill" Padding="10,4">
+            <TextBlock Text="{Binding Version}" />
+          </Border>
+          <Border Classes="pill" Padding="10,4">
+            <TextBlock Text="{Binding CountText}" />
+          </Border>
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <TextBox Classes="std" Watermark="{DynamicResource GalSearch}" Text="{Binding Search}" />
+          <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <TextBlock Text="{DynamicResource TcShowEmpty}" VerticalAlignment="Center" />
+            <ToggleSwitch IsChecked="{Binding ShowEmpty}" />
+          </StackPanel>
+          <Border Classes="divider" Height="22" />
+          <Button Classes="tool" Command="{Binding OpenOtherCommand}">
+            <ctl:IconLabel Icon="{StaticResource IconFolderOpenOutline}" Text="{DynamicResource BtnOpenCache}" />
+          </Button>
+          <Button Classes="tool" Command="{Binding ExportCsvCommand}">
+            <ctl:IconLabel Icon="{StaticResource IconTableLarge}" Text="{DynamicResource BtnExportCsv}" />
+          </Button>
+          <Button Classes="tool" Command="{Binding ExportAllCommand}">
+            <ctl:IconLabel Icon="{StaticResource IconExport}" Text="{DynamicResource TcExportAll}" />
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Preview -->
+    <Border DockPanel.Dock="Right" Width="340" Background="{DynamicResource BrushPanel}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1,0,0,0">
+      <DockPanel>
+        <Border DockPanel.Dock="Bottom" Classes="panelfooter">
+          <UniformGrid Columns="2" ColumnSpacing="8">
+            <Button Command="{Binding ShowInExplorerCommand}">
+              <ctl:IconLabel Icon="{StaticResource IconFolderSearchOutline}" Text="{DynamicResource BtnExplorer}" />
+            </Button>
+            <Button Classes="primary" Command="{Binding ExportSelectedCommand}">
+              <ctl:IconLabel Icon="{StaticResource IconExport}" Text="{DynamicResource BtnExport}" />
+            </Button>
+          </UniformGrid>
+        </Border>
+        <StackPanel Margin="16" Spacing="8" DataContext="{Binding Selected}" x:DataType="vm:ThumbItem">
+          <Border Background="{DynamicResource BrushCanvas}" CornerRadius="8" Height="260" ClipToBounds="True">
+            <Image Source="{Binding Thumbnail}" Stretch="Uniform" Margin="8" />
+          </Border>
+          <SelectableTextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Border Classes="pill"><TextBlock Text="{Binding Format}" /></Border>
+            <Border Classes="pill"><TextBlock Text="{Binding Dimensions}" /></Border>
+            <Border Classes="pill"><TextBlock Text="{Binding SizeText}" /></Border>
+          </StackPanel>
+          <TextBlock Text="{Binding Details}" Classes="small muted" TextWrapping="Wrap" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- List -->
+    <Grid>
+      <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" Background="Transparent" Padding="8">
+        <ListBox.ItemsPanel>
+          <ItemsPanelTemplate>
+            <VirtualizingStackPanel />
+          </ItemsPanelTemplate>
+        </ListBox.ItemsPanel>
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:ThumbItem">
+            <Grid ColumnDefinitions="64,*,90,100,90" ColumnSpacing="12" Height="56">
+              <Border Background="{DynamicResource BrushCanvas}" CornerRadius="4" ClipToBounds="True">
+                <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
+              </Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Details}" Classes="small muted" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <TextBlock Grid.Column="2" Text="{Binding Format}" VerticalAlignment="Center" Classes="small muted" />
+              <TextBlock Grid.Column="3" Text="{Binding Dimensions}" VerticalAlignment="Center" Classes="small muted" />
+              <TextBlock Grid.Column="4" Text="{Binding SizeText}" VerticalAlignment="Center" Classes="small muted" TextAlignment="Right" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" VerticalAlignment="Top" Height="3" MinHeight="3" />
+    </Grid>
+  </DockPanel>
+</UserControl>

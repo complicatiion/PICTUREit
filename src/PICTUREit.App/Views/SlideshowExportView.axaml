@@ -1,0 +1,133 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PICTUREit.App.ViewModels"
+             xmlns:ctl="using:PICTUREit.App.Controls"
+             x:Class="PICTUREit.App.Views.SlideshowExportView"
+             x:DataType="vm:SlideshowExportViewModel">
+  <UserControl.Styles>
+    <Style Selector="Button.fixed">
+      <Setter Property="Width" Value="172" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <!-- Progress and buttons (main action right) -->
+    <StackPanel DockPanel.Dock="Bottom" Spacing="10" Margin="0,12,0,0">
+      <ProgressBar Value="{Binding Progress}" Maximum="1" Height="4" MinHeight="4" IsVisible="{Binding IsRunning}" />
+      <TextBlock Text="{Binding Summary}" Classes="small muted" TextWrapping="Wrap" />
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
+        <Button Classes="fixed" Command="{Binding OpenFolderCommand}">
+          <ctl:IconLabel Icon="{StaticResource IconFolderOpenOutline}" Text="{DynamicResource ConvOpenFolder}" />
+        </Button>
+        <Button Grid.Column="1" Classes="fixed" Command="{Binding PlayCommand}">
+          <ctl:IconLabel Icon="{StaticResource IconPlay}" Text="{DynamicResource SlidePlayVideo}" />
+        </Button>
+        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8">
+          <Button Classes="fixed" Command="{Binding CancelCommand}" IsVisible="{Binding IsRunning}">
+            <ctl:IconLabel Icon="{StaticResource IconStop}" Text="{DynamicResource ConvStop}" />
+          </Button>
+          <Button Classes="fixed primary" Command="{Binding StartCommand}" IsVisible="{Binding ShowStart}" IsDefault="True">
+            <ctl:IconLabel Icon="{StaticResource IconMovieOpenOutline}" Text="{DynamicResource SlideCreate}" />
+          </Button>
+        </StackPanel>
+      </Grid>
+    </StackPanel>
+
+    <ScrollViewer>
+      <StackPanel Spacing="10" IsEnabled="{Binding CanEdit}">
+        <Border Classes="pill" HorizontalAlignment="Left">
+          <TextBlock Text="{Binding LengthText}" />
+        </Border>
+
+        <!-- Video -->
+        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="{DynamicResource SlideResolution}" Classes="small muted" />
+            <ComboBox ItemsSource="{Binding Resolutions}" SelectedItem="{Binding Resolution}" HorizontalAlignment="Stretch" MinWidth="0">
+              <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Spacing="4">
+            <TextBlock Text="{DynamicResource SlideAspect}" Classes="small muted" />
+            <ComboBox ItemsSource="{Binding Aspects}" SelectedItem="{Binding Aspect}" HorizontalAlignment="Stretch" MinWidth="0">
+              <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+          <StackPanel Grid.Column="2" Spacing="4">
+            <TextBlock Text="{DynamicResource SlideFps}" Classes="small muted" />
+            <ComboBox ItemsSource="{Binding Rates}" SelectedItem="{Binding Rate}" HorizontalAlignment="Stretch" MinWidth="0">
+              <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+        </Grid>
+        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="{DynamicResource SlideQuality}" Classes="small muted" />
+            <ComboBox ItemsSource="{Binding Qualities}" SelectedItem="{Binding Quality}" HorizontalAlignment="Stretch" MinWidth="0">
+              <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Spacing="4">
+            <TextBlock Text="{DynamicResource SlideDurationShort}" Classes="small muted" />
+            <NumericUpDown Value="{Binding Duration}" Minimum="1" Maximum="60" Increment="0.5" FormatString="0.0 s" HorizontalAlignment="Stretch" />
+          </StackPanel>
+          <StackPanel Grid.Column="2" Spacing="4">
+            <TextBlock Text="{DynamicResource SlideBackground}" Classes="small muted" />
+            <ComboBox ItemsSource="{Binding Backgrounds}" SelectedItem="{Binding Background}" HorizontalAlignment="Stretch" MinWidth="0">
+              <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+        </Grid>
+
+        <!-- Transitions -->
+        <Border Classes="card" Padding="12,10">
+          <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <TextBlock Text="{DynamicResource SlideTransitions}" FontWeight="SemiBold" VerticalAlignment="Center" />
+              <ToggleSwitch Grid.Column="1" IsChecked="{Binding TransitionsEnabled}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12" IsVisible="{Binding TransitionsEnabled}">
+              <StackPanel Spacing="4">
+                <TextBlock Text="{DynamicResource SlideTransition}" Classes="small muted" />
+                <ComboBox ItemsSource="{Binding Transitions}" SelectedItem="{Binding Transition}" HorizontalAlignment="Stretch" MinWidth="0">
+                  <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Spacing="4">
+                <TextBlock Text="{DynamicResource SlideTransitionDuration}" Classes="small muted" />
+                <NumericUpDown Value="{Binding TransitionDuration}" Minimum="0.3" Maximum="2" Increment="0.1" FormatString="0.0 s" HorizontalAlignment="Stretch" />
+              </StackPanel>
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{DynamicResource SlideKenBurns}" VerticalAlignment="Center" />
+                <ctl:HintIcon Text="{DynamicResource SlideKenBurnsHint}" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="1" IsChecked="{Binding KenBurns}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <TextBlock Text="{DynamicResource SlideShowName}" VerticalAlignment="Center" />
+              <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowName}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <TextBlock Text="{DynamicResource SlideShuffle}" VerticalAlignment="Center" />
+              <ToggleSwitch Grid.Column="1" IsChecked="{Binding Shuffle}" />
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <!-- Target file -->
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <StackPanel Spacing="4" VerticalAlignment="Center">
+            <TextBlock Text="{DynamicResource SlideTarget}" Classes="small muted" />
+            <TextBlock Text="{Binding Target}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Target}" />
+          </StackPanel>
+          <Button Grid.Column="1" Classes="fixed" x:Name="ChooseTarget" VerticalAlignment="Bottom">
+            <ctl:IconLabel Icon="{StaticResource IconContentSaveOutline}" Text="{DynamicResource SlideSaveAs}" />
+          </Button>
+        </Grid>
+        <ctl:HintCard HintId="slidevideo" Text="{DynamicResource SlideVideoHint}" />
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

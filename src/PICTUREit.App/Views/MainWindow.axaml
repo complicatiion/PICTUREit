@@ -1,0 +1,513 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:PICTUREit.App.ViewModels"
+        xmlns:ctl="using:PICTUREit.App.Controls"
+        xmlns:v="using:PICTUREit.App.Views"
+        xmlns:files="using:PICTUREit.Core.Files"
+        mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="800"
+        x:Class="PICTUREit.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="{Binding WindowTitle}"
+        Icon="/Assets/pictureit.ico"
+        MinWidth="720" MinHeight="460"
+        WindowStartupLocation="CenterScreen"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="48"
+        DragDrop.AllowDrop="True">
+
+  <Grid x:Name="Root" RowDefinitions="48,*,Auto">
+
+    <!-- ======================================================================= Top bar (also the title bar) -->
+    <Border Grid.Row="0" Classes="bar" IsHitTestVisible="False" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="0,0,0,1" />
+    <Grid Grid.Row="0" Margin="6,0,0,0">
+
+      <!-- Left: logo menu, settings, navigation and viewer tools -->
+      <StackPanel x:Name="LeftBar" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" HorizontalAlignment="Left">
+        <Button Classes="logo" ToolTip.Tip="{DynamicResource TipMenu}" IsEnabled="{Binding !IsEdit}">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <Image Source="/Assets/logo.png" Width="24" Height="24" RenderOptions.BitmapInterpolationMode="HighQuality" />
+            <PathIcon Classes="chevron" Data="{StaticResource IconChevronDown}" Width="10" Height="10" />
+          </StackPanel>
+          <Button.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedLeft">
+              <MenuItem Header="{DynamicResource MenuOpenFile}" Command="{Binding OpenCommand}" InputGesture="Ctrl+O">
+                <MenuItem.Icon><PathIcon Data="{StaticResource IconFileImageOutline}" /></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Header="{DynamicResource MenuOpenFolder}" Command="{Binding OpenFolderCommand}" InputGesture="Ctrl+Shift+O">
+                <MenuItem.Icon><PathIcon Data="{StaticResource IconFolderOutline}" /></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Header="{DynamicResource MenuSlideshow}" Command="{Binding StartSlideshowCommand}" InputGesture="F5">
+                <MenuItem.Icon><PathIcon Data="{StaticResource IconSlideshow}" /></MenuItem.Icon>
+              </MenuItem>
+              <Separator />
+              <MenuItem Header="{DynamicResource MenuSaveAs}" Command="{Binding SaveAsCommand}" IsEnabled="{Binding HasImage}" InputGesture="Ctrl+S">
+                <MenuItem.Icon><PathIcon Data="{StaticResource IconContentSaveOutline}" /></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Header="{DynamicResource MenuSaveCopyAs}" Command="{Binding SaveCopyAsCommand}" IsEnabled="{Binding HasImage}" InputGesture="Ctrl+Alt+S">
+                <MenuItem.Icon><PathIcon Data="{StaticResource IconContentCopy}" /></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Header="{DynamicResource MenuResize}" Command="{Binding ResizeCommand}" IsEnabled="{Binding HasImage}" InputGesture="Ctrl+R">
+                <MenuItem.Icon><PathIcon Data="{StaticResource IconResize}" /></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Header="{DynamicResource MenuConvertDialog}" Command="{Binding ConvertCommand}" IsEnabled="{Binding HasImage}" InputGesture="K">
+                <MenuItem.Icon><PathIcon Data="{StaticResource IconSwapHorizontal}" /></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Header="{DynamicResource MenuBatch}" Command="{Binding BatchCommand}" IsEnabled="{Binding HasImage}" InputGesture="Ctrl+Alt+V">
+                <MenuItem.Icon><PathIcon Data="{StaticResource IconContentPaste}" /></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Header="{DynamicResource MenuCollage}" Command="{Binding CollageCommand}" InputGesture="C">
+                <MenuItem.Icon><PathIcon Data="{StaticResource IconCollage}" /></MenuItem.Icon>
+              </MenuItem>
+              <Separator />
+              <MenuItem Header="{DynamicResource MenuCopyImage}" Command="{Binding CopyImageCommand}" IsEnabled="{Binding HasImage}" InputGesture="Ctrl+C">
+                <MenuItem.Icon><PathIcon Data="{StaticResource IconContentCopy}" /></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Header="{DynamicResource MenuCopyPath}" Command="{Binding CopyPathCommand}" IsEnabled="{Binding HasImage}" InputGesture="Ctrl+Shift+C">
+                <MenuItem.Icon><PathIcon Data="{StaticResource IconLinkVariant}" /></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Header="{DynamicResource MenuCopyTo}" Command="{Binding CopyToCommand}" IsEnabled="{Binding HasImage}">
+                <MenuItem.Icon><PathIcon Data="{StaticResource IconFolderPlusOutline}" /></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Header="{DynamicResource MenuMoveTo}" Command="{Binding MoveToCommand}" IsEnabled="{Binding HasImage}">
+                <MenuItem.Icon><PathIcon Data="{StaticResource IconFolderMoveOutline}" /></MenuItem.Icon>
+              </MenuItem>
+              <Separator />
+              <MenuItem Header="{DynamicResource MenuSetAs}" IsEnabled="{Binding HasImage}">
+                <MenuItem.Icon><PathIcon Data="{StaticResource IconWallpaper}" /></MenuItem.Icon>
+                <MenuItem Header="{DynamicResource MenuSetDesktop}" Command="{Binding SetWallpaperCommand}">
+                  <MenuItem.Icon><PathIcon Data="{StaticResource IconMonitor}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="{DynamicResource MenuSetLockScreen}" Command="{Binding SetLockScreenCommand}" IsVisible="{Binding LockScreenSupported}">
+                  <MenuItem.Icon><PathIcon Data="{StaticResource IconMonitorLock}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="{DynamicResource MenuSetBoth}" Command="{Binding SetDesktopAndLockScreenCommand}" IsVisible="{Binding LockScreenSupported}">
+                  <MenuItem.Icon><PathIcon Data="{StaticResource IconMonitorShimmer}" /></MenuItem.Icon>
+                </MenuItem>
+              </MenuItem>
+              <MenuItem Header="{DynamicResource MenuSendTo}" IsEnabled="{Binding HasImage}" IsVisible="{Binding HasSendTargets}" ItemsSource="{Binding SendTargets}">
+                <MenuItem.Icon><PathIcon Data="{StaticResource IconShareVariantOutline}" /></MenuItem.Icon>
+                <MenuItem.Styles>
+                  <Style Selector="MenuItem > MenuItem" x:DataType="vm:SendTarget">
+                    <Setter Property="Header" Value="{Binding Name}" />
+                    <Setter Property="Command" Value="{Binding $parent[Window].((vm:MainViewModel)DataContext).SendToCommand}" />
+                    <Setter Property="CommandParameter" Value="{Binding}" />
+                  </Style>
+                </MenuItem.Styles>
+              </MenuItem>
+              <MenuItem Header="{DynamicResource MenuOpenWith}" Command="{Binding OpenWithCommand}" IsEnabled="{Binding HasImage}">
+                <MenuItem.Icon><PathIcon Data="{StaticResource IconOpenInNew}" /></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Header="{DynamicResource MenuShowInExplorer}" Command="{Binding ShowInExplorerCommand}" IsEnabled="{Binding HasImage}">
+                <MenuItem.Icon><PathIcon Data="{StaticResource IconFolderSearchOutline}" /></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Header="{DynamicResource MenuPrint}" Command="{Binding PrintCommand}" IsEnabled="{Binding HasImage}" InputGesture="Ctrl+P">
+                <MenuItem.Icon><PathIcon Data="{StaticResource IconPrinterOutline}" /></MenuItem.Icon>
+              </MenuItem>
+              <Separator IsVisible="{Binding AdvancedTools}" />
+              <MenuItem Header="{DynamicResource MenuThumbCache}" Command="{Binding OpenThumbCacheCommand}" IsVisible="{Binding AdvancedTools}">
+                <MenuItem.Icon><PathIcon Data="{StaticResource IconDatabaseSearchOutline}" /></MenuItem.Icon>
+              </MenuItem>
+            </MenuFlyout>
+          </Button.Flyout>
+        </Button>
+
+        <Button Classes="icon" Command="{Binding OpenSettingsCommand}" IsVisible="{Binding !IsEdit}" ToolTip.Tip="{DynamicResource TipSettings}">
+          <PathIcon Data="{StaticResource IconCogOutline}" />
+        </Button>
+
+        <Border Classes="divider" Height="22" IsVisible="{Binding ShowTopBarActions}" />
+
+        <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding ShowTopBarActions}">
+          <ToggleButton Classes="icon" IsChecked="{Binding IsGallery, Mode=OneWay}" Command="{Binding ToggleGalleryCommand}" IsVisible="{Binding ShowGalleryButton}" ToolTip.Tip="{DynamicResource TipGallery}">
+            <PathIcon Data="{StaticResource IconViewGridOutline}" />
+          </ToggleButton>
+        </StackPanel>
+
+        <!-- Viewer actions -->
+        <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding ShowViewerChrome}">
+          <Button Classes="icon" Command="{Binding StartEditCommand}" IsEnabled="{Binding HasImage}" IsVisible="{Binding ShowEditButton}" ToolTip.Tip="{DynamicResource TipEdit}">
+            <PathIcon Data="{StaticResource IconImageEditOutline}" />
+          </Button>
+          <Button Classes="icon" Command="{Binding ConvertCommand}" IsEnabled="{Binding HasImage}" IsVisible="{Binding ShowConvertButton}" ToolTip.Tip="{DynamicResource TipConvert}">
+            <PathIcon Data="{StaticResource IconSwapHorizontal}" />
+          </Button>
+          <Button Classes="icon" Command="{Binding RotateLeftCommand}" IsEnabled="{Binding HasImage}" IsVisible="{Binding ShowRotateButtons}" ToolTip.Tip="{DynamicResource TipRotateLeft}">
+            <PathIcon Data="{StaticResource IconRotateLeft}" />
+          </Button>
+          <Button Classes="icon" Command="{Binding RotateRightCommand}" IsEnabled="{Binding HasImage}" IsVisible="{Binding ShowRotateButtons}" ToolTip.Tip="{DynamicResource TipRotateRight}">
+            <PathIcon Data="{StaticResource IconRotateRight}" />
+          </Button>
+          <Button Classes="icon" Command="{Binding DeleteCommand}" IsEnabled="{Binding HasImage}" IsVisible="{Binding ShowDeleteButton}" ToolTip.Tip="{DynamicResource TipDelete}">
+            <PathIcon Data="{StaticResource IconDeleteOutline}" />
+          </Button>
+          <Button Classes="icon" Command="{Binding CopyImageCommand}" IsEnabled="{Binding HasImage}" IsVisible="{Binding ShowCopyButton}" ToolTip.Tip="{DynamicResource TipCopyImage}">
+            <PathIcon Data="{StaticResource IconContentCopy}" />
+          </Button>
+        </StackPanel>
+
+        <!-- Edit: undo / redo -->
+        <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsEdit}" DataContext="{Binding Edit}" x:DataType="vm:EditViewModel">
+          <Button Classes="icon" Command="{Binding UndoCommand}" ToolTip.Tip="{DynamicResource TipUndo}">
+            <PathIcon Data="{StaticResource IconUndo}" />
+          </Button>
+          <Button Classes="icon" Command="{Binding RedoCommand}" ToolTip.Tip="{DynamicResource TipRedo}">
+            <PathIcon Data="{StaticResource IconRedo}" />
+          </Button>
+        </StackPanel>
+
+        <!-- Settings / cache viewer: back -->
+        <Button Classes="tool" IsVisible="{Binding ShowBack}" Command="{Binding BackCommand}">
+          <ctl:IconLabel Icon="{StaticResource IconArrowLeft}" Text="{DynamicResource BtnBack}" />
+        </Button>
+      </StackPanel>
+
+      <!-- Centre (window centre, width limited in code so it never overlaps the bars): file name, page title or edit tabs -->
+      <Panel x:Name="CenterArea" HorizontalAlignment="Center" VerticalAlignment="Center">
+      <TextBlock Text="{Binding FileName}" IsVisible="{Binding IsViewer}" IsHitTestVisible="False"
+                 HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+      <TextBlock Text="{Binding PageTitle}" IsVisible="{Binding HasPageTitle}" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"
+                 HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" />
+      <StackPanel x:Name="EditTabs" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsEdit}"
+                  DataContext="{Binding Edit}" x:DataType="vm:EditViewModel">
+        <RadioButton Classes="tab" GroupName="edittab" IsChecked="{Binding IsCropTab}">
+          <ctl:IconLabel Icon="{StaticResource IconCrop}" Text="{DynamicResource TabCrop}" />
+        </RadioButton>
+        <RadioButton Classes="tab" GroupName="edittab" IsChecked="{Binding IsAdjustTab}">
+          <ctl:IconLabel Icon="{StaticResource IconTune}" Text="{DynamicResource TabAdjust}" />
+        </RadioButton>
+        <RadioButton Classes="tab" GroupName="edittab" IsChecked="{Binding IsLocalTab}">
+          <ctl:IconLabel Icon="{StaticResource IconSelectionDrag}" Text="{DynamicResource TabLocal}" />
+        </RadioButton>
+        <RadioButton Classes="tab" GroupName="edittab" IsChecked="{Binding IsEffectsTab}">
+          <ctl:IconLabel Icon="{StaticResource IconBlurRadial}" Text="{DynamicResource TabEffects}" />
+        </RadioButton>
+        <RadioButton Classes="tab" GroupName="edittab" IsChecked="{Binding IsFilterTab}">
+          <ctl:IconLabel Icon="{StaticResource IconPaletteSwatch}" Text="{DynamicResource TabLooks}" />
+        </RadioButton>
+      </StackPanel>
+      </Panel>
+
+      <!-- Right: info / analysis, or Cancel + Save in the editor (main action rightmost); space for the caption buttons -->
+      <StackPanel x:Name="RightBar" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,146,0">
+        <ToggleButton Classes="icon" IsVisible="{Binding ShowAnalysisButton}" IsChecked="{Binding ShowAnalysis}" ToolTip.Tip="{DynamicResource TipAnalysis}">
+          <PathIcon Data="{StaticResource IconMicroscope}" />
+        </ToggleButton>
+        <ToggleButton Classes="icon" IsChecked="{Binding ShowInfo}" ToolTip.Tip="{DynamicResource TipInfo}">
+          <ToggleButton.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="ShowViewerChrome" />
+              <Binding Path="ShowInfoButton" />
+            </MultiBinding>
+          </ToggleButton.IsVisible>
+          <PathIcon Data="{StaticResource IconInformationOutline}" />
+        </ToggleButton>
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsEdit}" DataContext="{Binding Edit}" x:DataType="vm:EditViewModel">
+          <!-- Icon and text, both the same fixed width -->
+          <Button Command="{Binding CancelCommand}" Width="150" HorizontalContentAlignment="Center" ToolTip.Tip="{DynamicResource TipCancelEdit}">
+            <ctl:IconLabel Icon="{StaticResource IconClose}" Text="{DynamicResource BtnCancel}" />
+          </Button>
+          <SplitButton Classes="primary" Width="150" Command="{Binding SaveDefaultCommand}" ToolTip.Tip="{Binding SaveTip}">
+            <ctl:IconLabel Icon="{StaticResource IconContentSaveOutline}" Text="{DynamicResource BtnSave}" />
+            <SplitButton.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedRight">
+                <MenuItem Header="{DynamicResource MenuSave}" Command="{Binding SaveCommand}" IsEnabled="{Binding CanOverwrite}" InputGesture="Ctrl+S">
+                  <MenuItem.Icon><PathIcon Data="{StaticResource IconContentSaveOutline}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="{DynamicResource MenuSaveCopy}" Command="{Binding SaveCopyCommand}" InputGesture="Ctrl+Shift+S">
+                  <MenuItem.Icon><PathIcon Data="{StaticResource IconContentCopy}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="{DynamicResource MenuSaveAs}" Command="{Binding SaveAsCommand}">
+                  <MenuItem.Icon><PathIcon Data="{StaticResource IconContentSaveEditOutline}" /></MenuItem.Icon>
+                </MenuItem>
+                <Separator />
+                <MenuItem Header="{DynamicResource MenuCopySettings}" Command="{Binding CopySettingsCommand}" InputGesture="Ctrl+Alt+C">
+                  <MenuItem.Icon><PathIcon Data="{StaticResource IconContentCopy}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="{DynamicResource MenuSaveRecipe}" Command="{Binding SaveRecipeCommand}">
+                  <MenuItem.Icon><PathIcon Data="{StaticResource IconBookOpenVariant}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="{DynamicResource MenuApplyToOthers}" Command="{Binding ApplyToOthersCommand}">
+                  <MenuItem.Icon><PathIcon Data="{StaticResource IconImageMultipleOutline}" /></MenuItem.Icon>
+                </MenuItem>
+              </MenuFlyout>
+            </SplitButton.Flyout>
+          </SplitButton>
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+
+    <!-- ======================================================================= Content -->
+    <Grid Grid.Row="1" Background="{DynamicResource BrushCanvas}">
+
+      <!-- Empty state -->
+      <StackPanel IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16" MaxWidth="440">
+        <Image Source="/Assets/logo.png" Width="96" Height="96" RenderOptions.BitmapInterpolationMode="HighQuality" />
+        <TextBlock Text="PICTUREit" Classes="h1" HorizontalAlignment="Center" />
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,8,0,0">
+          <Button Classes="std" Command="{Binding OpenFolderCommand}">
+            <ctl:IconLabel Icon="{StaticResource IconFolderOutline}" Text="{DynamicResource MenuOpenFolder}" />
+          </Button>
+          <Button Classes="std primary" Command="{Binding OpenCommand}">
+            <ctl:IconLabel Icon="{StaticResource IconFileImageOutline}" Text="{DynamicResource MenuOpenFile}" />
+          </Button>
+        </StackPanel>
+      </StackPanel>
+
+      <!-- Viewer -->
+      <Grid Classes="viewerpage" IsVisible="{Binding IsViewer}" ColumnDefinitions="*,Auto,Auto" RowDefinitions="*,Auto">
+        <Grid Grid.Column="0" Grid.Row="0" Classes="stage">
+          <ctl:ImageCanvas x:Name="Canvas" Source="{Binding DisplayImage}" ViewOrientation="{Binding ViewOrientation}"
+                           ShowCheckerboard="{Binding ShowCheckerboard}">
+            <!-- Right-click on the picture: the usual image actions -->
+            <ctl:ImageCanvas.ContextMenu>
+              <ContextMenu IsEnabled="{Binding HasImage}">
+                <MenuItem Header="{DynamicResource MenuEdit}" Command="{Binding StartEditCommand}" InputGesture="E">
+                  <MenuItem.Icon><PathIcon Data="{StaticResource IconTune}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="{DynamicResource MenuRotateLeft}" Command="{Binding RotateLeftCommand}">
+                  <MenuItem.Icon><PathIcon Data="{StaticResource IconRotateLeft}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="{DynamicResource MenuRotateRight}" Command="{Binding RotateRightCommand}">
+                  <MenuItem.Icon><PathIcon Data="{StaticResource IconRotateRight}" /></MenuItem.Icon>
+                </MenuItem>
+                <Separator />
+                <MenuItem Header="{DynamicResource MenuSaveAs}" Command="{Binding SaveAsCommand}" InputGesture="Ctrl+S">
+                  <MenuItem.Icon><PathIcon Data="{StaticResource IconContentSaveOutline}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="{DynamicResource MenuSaveCopyAs}" Command="{Binding SaveCopyAsCommand}" InputGesture="Ctrl+Alt+S">
+                  <MenuItem.Icon><PathIcon Data="{StaticResource IconContentCopy}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="{DynamicResource MenuConvertDialog}" Command="{Binding ConvertCommand}" InputGesture="K">
+                  <MenuItem.Icon><PathIcon Data="{StaticResource IconSwapHorizontal}" /></MenuItem.Icon>
+                </MenuItem>
+                <Separator />
+                <MenuItem Header="{DynamicResource MenuCopyImage}" Command="{Binding CopyImageCommand}" InputGesture="Ctrl+C">
+                  <MenuItem.Icon><PathIcon Data="{StaticResource IconImageMultipleOutline}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="{DynamicResource MenuCopyPath}" Command="{Binding CopyPathCommand}" InputGesture="Ctrl+Shift+C">
+                  <MenuItem.Icon><PathIcon Data="{StaticResource IconLinkVariant}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="{DynamicResource MenuShowInExplorer}" Command="{Binding ShowInExplorerCommand}">
+                  <MenuItem.Icon><PathIcon Data="{StaticResource IconFolderSearchOutline}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="{DynamicResource MenuOpenWith}" Command="{Binding OpenWithCommand}">
+                  <MenuItem.Icon><PathIcon Data="{StaticResource IconOpenInNew}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="{DynamicResource MenuPrint}" Command="{Binding PrintCommand}" InputGesture="Ctrl+P">
+                  <MenuItem.Icon><PathIcon Data="{StaticResource IconPrinterOutline}" /></MenuItem.Icon>
+                </MenuItem>
+              </ContextMenu>
+            </ctl:ImageCanvas.ContextMenu>
+          </ctl:ImageCanvas>
+
+          <Button Classes="navarrow" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="16,0"
+                  Command="{Binding PreviousCommand}" IsVisible="{Binding HasMultiple}" ToolTip.Tip="{DynamicResource TipPrevious}">
+            <PathIcon Data="{StaticResource IconChevronLeft}" />
+          </Button>
+          <Button Classes="navarrow" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="16,0"
+                  Command="{Binding NextCommand}" IsVisible="{Binding HasMultiple}" ToolTip.Tip="{DynamicResource TipNext}">
+            <PathIcon Data="{StaticResource IconChevronRight}" />
+          </Button>
+
+          <!-- Unsaved rotation (formats that cannot be rotated losslessly) -->
+          <Border Classes="accentnotice" IsVisible="{Binding HasPendingRotation}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,12,0,0">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <PathIcon Data="{StaticResource IconRotateRight}" Width="16" Height="16" VerticalAlignment="Center" />
+              <TextBlock Text="{DynamicResource PendingRotation}" VerticalAlignment="Center" />
+              <Button Command="{Binding DiscardRotationCommand}" MinWidth="120">
+                <ctl:IconLabel Icon="{StaticResource IconClose}" Text="{DynamicResource BtnDiscard}" />
+              </Button>
+              <Button Classes="primary" Command="{Binding SaveRotationCommand}" MinWidth="120">
+                <ctl:IconLabel Icon="{StaticResource IconContentSaveOutline}" Text="{DynamicResource BtnSave}" />
+              </Button>
+            </StackPanel>
+          </Border>
+
+          <!-- Pixel inspector (analysis) -->
+          <Border Classes="pill" IsVisible="{Binding Analysis.HasPixel}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12" Padding="12,6"
+                  Background="{DynamicResource BrushPanel}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" CornerRadius="8" IsHitTestVisible="False">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <PathIcon Data="{StaticResource IconCrosshairs}" Width="14" Height="14" Foreground="{DynamicResource BrushAccentText}" />
+              <TextBlock Text="{Binding Analysis.PixelPosition}" Classes="mono" FontSize="12" />
+              <Border Width="14" Height="14" CornerRadius="3" Background="{Binding Analysis.PixelBrush}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding Analysis.PixelText}" Classes="mono" FontSize="12" />
+            </StackPanel>
+          </Border>
+
+          <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoading}" VerticalAlignment="Top" Height="3" MinHeight="3" />
+
+          <StackPanel IsVisible="{Binding ErrorText, Converter={x:Static ObjectConverters.IsNotNull}}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" MaxWidth="460">
+            <PathIcon Data="{StaticResource IconImageBrokenVariant}" Width="48" Height="48" Foreground="{DynamicResource BrushTextSecondary}" />
+            <TextBlock Text="{Binding ErrorText}" TextWrapping="Wrap" TextAlignment="Center" Classes="muted" />
+          </StackPanel>
+        </Grid>
+
+        <!-- Filmstrip -->
+        <Border Grid.Column="0" Grid.Row="1" IsVisible="{Binding ShowFilmstrip}" Classes="bar bottompanel" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="0,1,0,0" Height="88">
+          <ListBox x:Name="Filmstrip" Classes="filmstrip" ItemsSource="{Binding Files}" SelectedIndex="{Binding CurrentIndex, Mode=OneWay}"
+                   ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+            <ListBox.ItemsPanel>
+              <ItemsPanelTemplate>
+                <VirtualizingStackPanel Orientation="Horizontal" />
+              </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="files:ImageFileInfo">
+                <ctl:ThumbImage Path="{Binding Path}" DecodeSize="160" Width="88" Height="64" ToolTip.Tip="{Binding Name}" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Border>
+
+        <!-- Analysis panel -->
+        <Border Grid.Column="1" Grid.RowSpan="2" Width="320" IsVisible="{Binding ShowAnalysis}" Classes="sidepanel" Background="{DynamicResource BrushPanel}"
+                BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1,0,0,0">
+          <v:AnalysisPanel DataContext="{Binding Analysis}" />
+        </Border>
+
+        <!-- Info panel -->
+        <Border Grid.Column="2" Grid.RowSpan="2" Width="300" IsVisible="{Binding ShowInfo}" Classes="sidepanel" Background="{DynamicResource BrushPanel}"
+                BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1,0,0,0">
+          <DockPanel>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="16,12,8,4">
+              <TextBlock Text="{DynamicResource InfoTitle}" Classes="h3" VerticalAlignment="Center" />
+              <Button Grid.Column="1" Classes="icon small" Command="{Binding ToggleInfoCommand}">
+                <PathIcon Data="{StaticResource IconClose}" />
+              </Button>
+            </Grid>
+            <ScrollViewer>
+              <ItemsControl ItemsSource="{Binding InfoRows}" Margin="16,0,16,16">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:InfoRow">
+                    <StackPanel Margin="0,3">
+                      <TextBlock Text="{Binding Label}" Classes="infoheader" IsVisible="{Binding IsHeader}" />
+                      <StackPanel IsVisible="{Binding IsValue}" Spacing="1">
+                        <TextBlock Text="{Binding Label}" Classes="infolabel" />
+                        <Grid ColumnDefinitions="*,Auto">
+                          <SelectableTextBlock Text="{Binding Value}" TextWrapping="Wrap" />
+                          <Button Grid.Column="1" Classes="icon small" IsVisible="{Binding HasLink}" VerticalAlignment="Top"
+                                  Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).OpenLinkCommand}" CommandParameter="{Binding}"
+                                  ToolTip.Tip="{DynamicResource TipOpenMap}">
+                            <PathIcon Data="{StaticResource IconMapMarkerOutline}" />
+                          </Button>
+                        </Grid>
+                      </StackPanel>
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </DockPanel>
+        </Border>
+      </Grid>
+
+      <!-- Gallery -->
+      <v:GalleryView IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsGallery}" DataContext="{Binding Gallery}" />
+
+      <!-- Editor -->
+      <v:EditView IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsEdit}" DataContext="{Binding Edit}" />
+
+      <!-- Settings -->
+      <v:SettingsView IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsSettings}" DataContext="{Binding SettingsPage}" />
+
+      <!-- Thumbnail cache viewer -->
+      <v:ThumbCacheView IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsThumbCache}" DataContext="{Binding ThumbCache}" />
+
+      <!-- Keyboard overview (F1) -->
+      <Border IsVisible="{Binding ShowShortcuts}" Background="#99000000" PointerPressed="OnShortcutsBackdrop">
+        <Border Classes="card" MaxWidth="980" MaxHeight="720" Margin="32" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="20,16">
+          <DockPanel>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+              <StackPanel Classes="cardheader" Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{StaticResource IconKeyboardOutline}" />
+                <TextBlock Text="{DynamicResource SetShortcuts}" Classes="h2" />
+              </StackPanel>
+              <Button Grid.Column="1" Classes="icon" Command="{Binding ToggleShortcutsCommand}" ToolTip.Tip="{DynamicResource BtnClose}">
+                <PathIcon Data="{StaticResource IconClose}" />
+              </Button>
+            </Grid>
+            <ScrollViewer>
+              <ItemsControl ItemsSource="{Binding ShortcutGroups}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ShortcutGroup">
+                    <StackPanel Margin="0,0,16,12" Spacing="3">
+                      <TextBlock Text="{Binding Title}" Classes="infoheader" />
+                      <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:ShortcutRow">
+                            <Grid ColumnDefinitions="176,*" Margin="0,1">
+                              <Border Classes="keycap" VerticalAlignment="Center"><TextBlock Text="{Binding Keys}" /></Border>
+                              <TextBlock Grid.Column="1" Text="{Binding Text}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="8,0,0,0" />
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </DockPanel>
+        </Border>
+      </Border>
+
+      <!-- Toast -->
+      <Border Classes="toast" Classes.error="{Binding ToastIsError}" IsVisible="{Binding Toast, Converter={x:Static ObjectConverters.IsNotNull}}"
+              HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24" MaxWidth="620">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <PathIcon Data="{StaticResource IconCheckCircleOutline}" Width="18" Height="18" Foreground="{DynamicResource BrushAccent}" IsVisible="{Binding !ToastIsError}" />
+          <PathIcon Data="{StaticResource IconAlertCircleOutline}" Width="18" Height="18" Foreground="{DynamicResource BrushDangerHover}" IsVisible="{Binding ToastIsError}" />
+          <TextBlock Text="{Binding Toast}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- ======================================================================= Status bar (viewer) -->
+    <Border Grid.Row="2" Classes="bar" IsVisible="{Binding ShowViewerChrome}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="0,1,0,0">
+      <Grid ColumnDefinitions="Auto,*,Auto" Height="40" Margin="8,0">
+        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+          <ToggleButton Classes="icon small" IsChecked="{Binding ShowFilmstrip}" IsVisible="{Binding ShowFilmstripButton}" ToolTip.Tip="{DynamicResource TipFilmstrip}">
+            <PathIcon Data="{StaticResource IconFilmstrip}" />
+          </ToggleButton>
+          <TextBlock Text="{Binding PositionText}" VerticalAlignment="Center" Margin="6,0" Classes="small" />
+          <Border Classes="divider" Height="16" />
+          <TextBlock Text="{Binding StatusFormat}" VerticalAlignment="Center" Margin="6,0" Classes="small muted" />
+          <TextBlock Text="{Binding StatusDimensions}" VerticalAlignment="Center" Margin="6,0" Classes="small muted" />
+          <TextBlock Text="{Binding StatusSize}" VerticalAlignment="Center" Margin="6,0" Classes="small muted" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+          <ToggleButton Classes="icon small" IsChecked="{Binding ShowCheckerboard}" IsVisible="{Binding ShowCheckerButton}" ToolTip.Tip="{DynamicResource TipChecker}">
+            <PathIcon Data="{StaticResource IconCheckerboard}" />
+          </ToggleButton>
+          <Button Classes="icon small" Command="{Binding FitCommand}" ToolTip.Tip="{DynamicResource TipFit}">
+            <PathIcon Data="{StaticResource IconFitToScreenOutline}" />
+          </Button>
+          <Button Classes="icon small" Command="{Binding ActualSizeCommand}" ToolTip.Tip="{DynamicResource TipActualSize}">
+            <PathIcon Data="{StaticResource IconNumeric1BoxOutline}" />
+          </Button>
+          <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding ShowZoomControls}">
+            <Border Classes="divider" Height="16" />
+            <Button Classes="icon small" Command="{Binding ZoomOutCommand}" ToolTip.Tip="{DynamicResource TipZoomOut}">
+              <PathIcon Data="{StaticResource IconMagnifyMinusOutline}" />
+            </Button>
+            <Slider x:Name="ZoomSlider" Width="120" Minimum="5" Maximum="800" Value="{Binding ZoomSlider, Mode=OneWay}" VerticalAlignment="Center" />
+            <Button Classes="icon small" Command="{Binding ZoomInCommand}" ToolTip.Tip="{DynamicResource TipZoomIn}">
+              <PathIcon Data="{StaticResource IconMagnifyPlusOutline}" />
+            </Button>
+          </StackPanel>
+          <TextBlock Text="{Binding ZoomText}" Width="56" TextAlignment="Right" VerticalAlignment="Center" Classes="small" />
+          <Border Classes="divider" Height="16" />
+          <Button Classes="icon small" Command="{Binding ToggleFullScreenCommand}" ToolTip.Tip="{DynamicResource TipFullScreen}">
+            <PathIcon Data="{StaticResource IconFullscreen}" />
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

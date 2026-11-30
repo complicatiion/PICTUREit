@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PICTUREit.App.ViewModels"
+             x:Class="PICTUREit.App.Views.LutExportDialog"
+             x:DataType="vm:LutExportViewModel">
+  <StackPanel Spacing="12">
+    <TextBlock Text="{DynamicResource LutExportText}" TextWrapping="Wrap" Classes="muted" />
+    <StackPanel Spacing="4">
+      <TextBlock Text="{DynamicResource LutExportName}" Classes="small muted" />
+      <TextBox Text="{Binding Name}" />
+    </StackPanel>
+    <StackPanel Spacing="4">
+      <TextBlock Text="{DynamicResource LutExportFormat}" Classes="small muted" />
+      <ComboBox ItemsSource="{Binding Formats}" SelectedItem="{Binding SelectedFormat}" HorizontalAlignment="Stretch">
+        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+      </ComboBox>
+    </StackPanel>
+    <CheckBox IsChecked="{Binding AddToLibrary}" Content="{DynamicResource LutExportAddLibrary}" IsVisible="{Binding AllowLibrary}" />
+    <CheckBox IsChecked="{Binding AlsoSaveFile}" Content="{DynamicResource LutExportAlsoFile}" IsVisible="{Binding AddToLibrary}" />
+  </StackPanel>
+</UserControl>

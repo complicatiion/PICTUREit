@@ -1,0 +1,108 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PICTUREit.App.ViewModels"
+             xmlns:ctl="using:PICTUREit.App.Controls"
+             x:Class="PICTUREit.App.Views.AnalysisPanel"
+             x:DataType="vm:AnalysisViewModel">
+  <DockPanel>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="16,12,8,4">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <TextBlock Text="{DynamicResource AnaTitle}" Classes="h3" VerticalAlignment="Center" />
+        <ctl:HintIcon Text="{DynamicResource AnaHint}" />
+      </StackPanel>
+      <Button Grid.Column="1" Classes="icon small" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ToggleAnalysisCommand}">
+        <PathIcon Data="{StaticResource IconClose}" />
+      </Button>
+    </Grid>
+
+    <Border DockPanel.Dock="Bottom" Classes="panelfooter">
+      <UniformGrid Columns="2" ColumnSpacing="8">
+        <Button Command="{Binding ResetViewCommand}">
+          <ctl:IconLabel Icon="{StaticResource IconRestore}" Text="{DynamicResource BtnReset}" />
+        </Button>
+        <Button Command="{Binding ExportViewCommand}">
+          <ctl:IconLabel Icon="{StaticResource IconExport}" Text="{DynamicResource BtnExportPng}" />
+        </Button>
+      </UniformGrid>
+    </Border>
+
+    <ScrollViewer>
+      <StackPanel Margin="16,4,16,16" Spacing="4">
+        <TextBlock Text="{DynamicResource AnaChannels}" Classes="section" />
+        <WrapPanel ItemSpacing="4" LineSpacing="4">
+          <RadioButton Classes="segment" GroupName="ch" IsChecked="{Binding IsRgba}" Content="RGBA" />
+          <RadioButton Classes="segment" GroupName="ch" IsChecked="{Binding IsRgb}" Content="RGB" />
+          <RadioButton Classes="segment" GroupName="ch" IsChecked="{Binding IsRed}" Content="R" />
+          <RadioButton Classes="segment" GroupName="ch" IsChecked="{Binding IsGreen}" Content="G" />
+          <RadioButton Classes="segment" GroupName="ch" IsChecked="{Binding IsBlue}" Content="B" />
+          <RadioButton Classes="segment" GroupName="ch" IsChecked="{Binding IsAlpha}" Content="A" />
+          <RadioButton Classes="segment" GroupName="ch" IsChecked="{Binding IsLuminance}" Content="L" />
+        </WrapPanel>
+
+        <StackPanel IsVisible="{Binding HasMips}" Spacing="2">
+          <TextBlock Text="{DynamicResource AnaMip}" Classes="section" />
+          <Grid ColumnDefinitions="*,Auto">
+            <Slider Minimum="0" Maximum="{Binding MipMax}" Value="{Binding Mip}" TickFrequency="1" IsSnapToTickEnabled="True" />
+            <TextBlock Grid.Column="1" Text="{Binding MipText}" Classes="small muted" VerticalAlignment="Center" Margin="8,0,0,0" />
+          </Grid>
+        </StackPanel>
+
+        <StackPanel IsVisible="{Binding HasLayers}" Spacing="2">
+          <TextBlock Text="{Binding LayerLabel}" Classes="section" />
+          <Grid ColumnDefinitions="*,Auto">
+            <Slider Minimum="0" Maximum="{Binding LayerMax}" Value="{Binding Layer}" TickFrequency="1" IsSnapToTickEnabled="True" />
+            <TextBlock Grid.Column="1" Text="{Binding LayerText}" Classes="small muted" VerticalAlignment="Center" Margin="8,0,0,0" />
+          </Grid>
+        </StackPanel>
+
+        <StackPanel IsVisible="{Binding IsCube}" Spacing="2">
+          <TextBlock Text="{DynamicResource AnaFace}" Classes="section" />
+          <ComboBox ItemsSource="{Binding FaceNames}" SelectedIndex="{Binding Face}" HorizontalAlignment="Stretch" />
+        </StackPanel>
+
+        <TextBlock Text="{DynamicResource AnaExposure}" Classes="section" />
+        <Grid ColumnDefinitions="*,Auto">
+          <Slider Minimum="-8" Maximum="8" Value="{Binding Exposure}" TickFrequency="0.1" IsSnapToTickEnabled="True" />
+          <TextBlock Grid.Column="1" Text="{Binding ExposureText}" Classes="small muted" VerticalAlignment="Center" Width="60" TextAlignment="Right" />
+        </Grid>
+
+        <TextBlock Text="{DynamicResource AnaView}" Classes="section" />
+        <Grid Classes="setting" ColumnDefinitions="*,Auto">
+          <StackPanel Classes="label" Orientation="Horizontal">
+            <TextBlock Text="{DynamicResource AnaLinear}" VerticalAlignment="Center" />
+            <ctl:HintIcon Text="{DynamicResource AnaLinearHint}" />
+          </StackPanel>
+          <ToggleSwitch Classes="value" IsChecked="{Binding ShowLinear}" />
+        </Grid>
+        <Grid Classes="setting" ColumnDefinitions="*,Auto">
+          <StackPanel Classes="label" Orientation="Horizontal">
+            <TextBlock Text="{DynamicResource AnaNormal}" VerticalAlignment="Center" />
+            <ctl:HintIcon Text="{DynamicResource AnaNormalHint}" />
+          </StackPanel>
+          <ToggleSwitch Classes="value" IsChecked="{Binding NormalZ}" />
+        </Grid>
+        <Grid Classes="setting" ColumnDefinitions="*,Auto">
+          <TextBlock Classes="label" Text="{DynamicResource AnaTiling}" />
+          <ToggleSwitch Classes="value" IsChecked="{Binding Tiling}" />
+        </Grid>
+
+        <StackPanel IsVisible="{Binding IsTexture}">
+          <TextBlock Text="{DynamicResource AnaTexture}" Classes="section" />
+          <ItemsControl ItemsSource="{Binding InfoRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:InfoRow">
+                <Grid ColumnDefinitions="Auto,*" Margin="0,3">
+                  <TextBlock Text="{Binding Label}" Classes="infolabel" Width="110" />
+                  <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" FontSize="12" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Classes="wide" Margin="0,8,0,0" Command="{Binding ExportMipsCommand}" IsVisible="{Binding HasMips}">
+            <ctl:IconLabel Icon="{StaticResource IconLayersOutline}" Text="{DynamicResource BtnExportMips}" />
+          </Button>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

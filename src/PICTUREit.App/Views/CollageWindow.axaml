@@ -1,0 +1,366 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:PICTUREit.App.ViewModels"
+        xmlns:ctl="using:PICTUREit.App.Controls"
+        x:Class="PICTUREit.App.Views.CollageWindow"
+        x:DataType="vm:CollageViewModel"
+        Title="{Binding Title}"
+        Icon="/Assets/pictureit.ico"
+        Width="1360" Height="860" MinWidth="980" MinHeight="620"
+        WindowStartupLocation="CenterScreen" WindowState="Maximized">
+  <Window.Styles>
+    <Style Selector="Border.swatch">
+      <Setter Property="Width" Value="22" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="CornerRadius" Value="11" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BrushBorder}" />
+    </Style>
+    <Style Selector="Button.swatchbtn">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="0,0,5,5" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="Border.templatetile">
+      <Setter Property="Padding" Value="4" />
+      <Setter Property="Margin" Value="0,0,6,6" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Background" Value="{DynamicResource BrushBar}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Border.templatetile:pointerover">
+      <Setter Property="BorderBrush" Value="{DynamicResource BrushBorder}" />
+    </Style>
+    <Style Selector="Border.templatetile.selected">
+      <Setter Property="BorderBrush" Value="{DynamicResource BrushAccent}" />
+    </Style>
+    <!-- Right panel: sections separated by a line, the same spacing everywhere -->
+    <Style Selector="Border.sectionline">
+      <Setter Property="Height" Value="1" />
+      <Setter Property="Background" Value="{DynamicResource BrushBorder}" />
+      <Setter Property="Margin" Value="0,12,0,2" />
+    </Style>
+    <Style Selector="TextBlock.sub">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{DynamicResource BrushTextSecondary}" />
+      <Setter Property="Margin" Value="0,6,0,2" />
+    </Style>
+    <Style Selector="Grid.switchrow">
+      <Setter Property="MinHeight" Value="32" />
+    </Style>
+    <Style Selector="ColorPicker">
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <!-- Panel buttons (picture, layers): one width per column, compact text so nothing is cut off -->
+    <Style Selector="UniformGrid.panelbtns > Button">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Padding" Value="6,0" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="UniformGrid.panelbtns ctl|IconLabel">
+      <Setter Property="IconSize" Value="14" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel>
+    <!-- Top bar: pictures and project left, export (main action) right -->
+    <Border DockPanel.Dock="Top" Classes="bar" Padding="12,8" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Classes="std" Command="{Binding AddPicturesCommand}">
+            <ctl:IconLabel Icon="{StaticResource IconImagePlus}" Text="{DynamicResource CollageAddPictures}" />
+          </Button>
+          <Button Classes="std" Command="{Binding AddTextCommand}">
+            <ctl:IconLabel Icon="{StaticResource IconFormatText}" Text="{DynamicResource CollageAddText}" />
+          </Button>
+          <Button Classes="std" Command="{Binding OpenProjectCommand}">
+            <ctl:IconLabel Icon="{StaticResource IconFolderOpenOutline}" Text="{DynamicResource CollageOpenProject}" />
+          </Button>
+          <Button Classes="std" Command="{Binding SaveProjectCommand}">
+            <ctl:IconLabel Icon="{StaticResource IconContentSaveOutline}" Text="{DynamicResource CollageSaveProject}" />
+          </Button>
+          <Button Classes="icon" Command="{Binding UndoCommand}" ToolTip.Tip="{DynamicResource TipUndo}">
+            <PathIcon Data="{StaticResource IconUndo}" />
+          </Button>
+          <Button Classes="icon" Command="{Binding RedoCommand}" ToolTip.Tip="{DynamicResource TipRedo}">
+            <PathIcon Data="{StaticResource IconRedo}" />
+          </Button>
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+          <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="80" VerticalAlignment="Center" />
+          <Button x:Name="CancelButton" Classes="std" Click="OnCancel">
+            <ctl:IconLabel Icon="{StaticResource IconClose}" Text="{DynamicResource BtnCancel}" />
+          </Button>
+          <Button Classes="std primary" Command="{Binding ExportCommand}" IsEnabled="{Binding !IsBusy}">
+            <ctl:IconLabel Icon="{StaticResource IconExport}" Text="{DynamicResource CollageExport}" />
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Left: layout templates -->
+    <Border DockPanel.Dock="Left" Width="264" Background="{DynamicResource BrushPanel}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="0,0,1,0">
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="8" Margin="16,12">
+          <TextBlock Text="{DynamicResource CollageLayout}" Classes="section" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBlock Text="{DynamicResource CollageSlots}" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Column="1" Value="{Binding SlotCount}" Minimum="1" Maximum="{Binding MaxPictures}" Increment="1" FormatString="0" Width="110" />
+          </Grid>
+          <ItemsControl ItemsSource="{Binding Templates}" IsEnabled="{Binding !Freeform}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CollageTemplateItem">
+                <Border Classes="templatetile" Classes.selected="{Binding IsSelected}" Tag="{Binding}" PointerPressed="OnTemplatePressed">
+                  <Image Source="{Binding Preview}" Width="56" Height="56" />
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,6,0,0">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="{DynamicResource CollageFreeform}" VerticalAlignment="Center" />
+              <ctl:HintIcon Text="{DynamicResource CollageFreeformHint}" />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding Freeform}" />
+          </Grid>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+
+    <!-- Right: format · spacing and corners · background · picture / text – sections divided by lines, scrolls when tall -->
+    <Border DockPanel.Dock="Right" Width="320" Background="{DynamicResource BrushPanel}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1,0,0,0">
+      <!-- Spacing as margin of the content (a ScrollViewer padding is not part of the scroll extent) -->
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="6" Margin="16,4,18,16">
+          <!-- Format -->
+          <TextBlock Text="{DynamicResource CollageFormat}" Classes="section" />
+          <ComboBox ItemsSource="{Binding Formats}" SelectedItem="{Binding SelectedFormat}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:CollageFormat">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{Binding SizeText}" MinWidth="96" TextAlignment="Right" FontFeatures="tnum" Classes="muted" VerticalAlignment="Center" />
+                </Grid>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding IsCustomFormat}">
+            <StackPanel Spacing="2">
+              <TextBlock Text="{DynamicResource CollageWidth}" Classes="sub" />
+              <NumericUpDown Value="{Binding CustomWidth}" Minimum="100" Maximum="8000" Increment="10" FormatString="0" HorizontalAlignment="Stretch" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="2">
+              <TextBlock Text="{DynamicResource CollageHeight}" Classes="sub" />
+              <NumericUpDown Value="{Binding CustomHeight}" Minimum="100" Maximum="8000" Increment="10" FormatString="0" HorizontalAlignment="Stretch" />
+            </StackPanel>
+          </Grid>
+
+          <!-- Spacing and corners -->
+          <Border Classes="sectionline" />
+          <TextBlock Text="{DynamicResource CollageSpacingSection}" Classes="section" />
+          <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+            <TextBlock Text="{DynamicResource CollageSpacing}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Classes="value" Text="{Binding Spacing}" />
+          </Grid>
+          <Slider Minimum="0" Maximum="100" Value="{Binding Spacing}" TickFrequency="1" IsSnapToTickEnabled="True" IsEnabled="{Binding !Freeform}" />
+          <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+            <TextBlock Text="{DynamicResource CollageMargin}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Classes="value" Text="{Binding Margin}" />
+          </Grid>
+          <Slider Minimum="0" Maximum="150" Value="{Binding Margin}" TickFrequency="1" IsSnapToTickEnabled="True" />
+          <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+            <TextBlock Text="{DynamicResource CollageRadius}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Classes="value" Text="{Binding Radius}" />
+          </Grid>
+          <Slider Minimum="0" Maximum="100" Value="{Binding Radius}" TickFrequency="1" IsSnapToTickEnabled="True" />
+          <StackPanel IsVisible="{Binding Freeform}" Spacing="6">
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <TextBlock Text="{DynamicResource CollageFrame}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding Frame}" />
+            </Grid>
+            <Slider Minimum="0" Maximum="50" Value="{Binding Frame}" TickFrequency="1" IsSnapToTickEnabled="True" />
+            <Grid Classes="switchrow" ColumnDefinitions="*,Auto">
+              <TextBlock Text="{DynamicResource CollageShadow}" VerticalAlignment="Center" />
+              <ToggleSwitch Grid.Column="1" IsChecked="{Binding Shadow}" />
+            </Grid>
+          </StackPanel>
+
+          <!-- Background -->
+          <Border Classes="sectionline" />
+          <TextBlock Text="{DynamicResource CollageBackground}" Classes="section" />
+          <ComboBox ItemsSource="{Binding BackgroundKinds}" SelectedItem="{Binding BackgroundKind}" HorizontalAlignment="Stretch">
+            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+          </ComboBox>
+          <StackPanel IsVisible="{Binding IsTransparent}" Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+            <Border Classes="swatch" ClipToBounds="True">
+              <Panel>
+                <PathIcon Data="{StaticResource IconCheckerboard}" Width="22" Height="22" Foreground="{DynamicResource BrushTextSecondary}" />
+                <Line StartPoint="2,20" EndPoint="20,2" Stroke="{DynamicResource BrushDanger}" StrokeThickness="2" />
+              </Panel>
+            </Border>
+            <TextBlock Text="{DynamicResource CollageTransparentHint}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="240" />
+          </StackPanel>
+          <StackPanel IsVisible="{Binding UsesColor1}" Spacing="4">
+            <TextBlock Text="{DynamicResource CollageActiveColor}" Classes="sub" />
+            <Border Classes="swatch" Background="{Binding Color1Brush}" HorizontalAlignment="Left" />
+            <Border Classes="sectionline" Margin="0,6,0,4" />
+            <TextBlock Text="{DynamicResource CollagePresets}" Classes="sub" />
+            <ItemsControl ItemsSource="{Binding Swatches}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ColorSwatch">
+                  <Button Classes="swatchbtn" Command="{Binding $parent[Window].((vm:CollageViewModel)DataContext).SetColor1Command}" CommandParameter="{Binding Hex}">
+                    <Border Classes="swatch" Background="{Binding Brush}" />
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Classes="sectionline" Margin="0,2,0,4" />
+            <TextBlock Text="{DynamicResource CollageCustomColor}" Classes="sub" />
+            <ColorPicker Color="{Binding Color1Value}" IsAlphaVisible="False" />
+          </StackPanel>
+          <StackPanel IsVisible="{Binding IsGradient}" Spacing="4">
+            <Border Classes="sectionline" Margin="0,8,0,4" />
+            <TextBlock Text="{DynamicResource CollageActiveColor2}" Classes="sub" />
+            <Border Classes="swatch" Background="{Binding Color2Brush}" HorizontalAlignment="Left" />
+            <Border Classes="sectionline" Margin="0,6,0,4" />
+            <TextBlock Text="{DynamicResource CollagePresets}" Classes="sub" />
+            <ItemsControl ItemsSource="{Binding Swatches}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ColorSwatch">
+                  <Button Classes="swatchbtn" Command="{Binding $parent[Window].((vm:CollageViewModel)DataContext).SetColor2Command}" CommandParameter="{Binding Hex}">
+                    <Border Classes="swatch" Background="{Binding Brush}" />
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Classes="sectionline" Margin="0,2,0,4" />
+            <TextBlock Text="{DynamicResource CollageCustomColor}" Classes="sub" />
+            <ColorPicker Color="{Binding Color2Value}" IsAlphaVisible="False" />
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <TextBlock Text="{DynamicResource CollageGradientAngle}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding GradientAngle, StringFormat={}{0}°}" />
+            </Grid>
+            <Slider Minimum="0" Maximum="359" Value="{Binding GradientAngle}" TickFrequency="1" IsSnapToTickEnabled="True" />
+          </StackPanel>
+
+          <!-- Selected picture slot -->
+          <StackPanel IsVisible="{Binding HasCell}" Spacing="6">
+            <Border Classes="sectionline" />
+            <TextBlock Text="{DynamicResource CollagePicture}" Classes="section" />
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <TextBlock Text="{DynamicResource CollageZoom}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding CellZoom, StringFormat={}{0} %}" />
+            </Grid>
+            <Slider Minimum="100" Maximum="400" Value="{Binding CellZoom}" TickFrequency="1" IsSnapToTickEnabled="True" IsEnabled="{Binding CellHasPicture}" />
+            <UniformGrid Classes="panelbtns" Columns="2" ColumnSpacing="6" RowSpacing="6">
+              <Button Command="{Binding ReplacePictureCommand}" HorizontalAlignment="Stretch">
+                <ctl:IconLabel Icon="{StaticResource IconImagePlus}" Text="{DynamicResource CollageReplace}" />
+              </Button>
+              <Button Command="{Binding RotatePictureCommand}" IsEnabled="{Binding CellHasPicture}" HorizontalAlignment="Stretch">
+                <ctl:IconLabel Icon="{StaticResource IconRotateRight}" Text="{DynamicResource CollageRotate}" />
+              </Button>
+              <Button Command="{Binding ResetPictureCommand}" IsEnabled="{Binding CellHasPicture}" HorizontalAlignment="Stretch">
+                <ctl:IconLabel Icon="{StaticResource IconFitToScreenOutline}" Text="{DynamicResource CollageFit}" />
+              </Button>
+              <Button Command="{Binding RemovePictureCommand}" IsEnabled="{Binding CellHasPicture}" HorizontalAlignment="Stretch">
+                <ctl:IconLabel Icon="{StaticResource IconImageRemoveOutline}" Text="{DynamicResource CollageRemove}" />
+              </Button>
+            </UniformGrid>
+          </StackPanel>
+
+          <!-- Selected text -->
+          <StackPanel IsVisible="{Binding HasText}" Spacing="6">
+            <Border Classes="sectionline" />
+            <TextBlock Text="{DynamicResource CollageText}" Classes="section" />
+            <TextBox Text="{Binding TextContent}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="56" />
+            <ComboBox ItemsSource="{Binding Fonts}" SelectedItem="{Binding TextFont}" HorizontalAlignment="Stretch" PlaceholderText="{DynamicResource CollageFontDefault}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock Text="{Binding}" FontFamily="{Binding}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <TextBlock Text="{DynamicResource CollageTextSize}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding TextSize}" />
+            </Grid>
+            <Slider Minimum="10" Maximum="400" Value="{Binding TextSize}" TickFrequency="1" IsSnapToTickEnabled="True" />
+            <Grid ColumnDefinitions="*,Auto" Classes="sliderhead">
+              <TextBlock Text="{DynamicResource StyleGeoAngle}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Classes="value" Text="{Binding TextRotation, StringFormat={}{0}°}" />
+            </Grid>
+            <Slider Minimum="-180" Maximum="180" Value="{Binding TextRotation}" TickFrequency="1" IsSnapToTickEnabled="True" />
+            <Grid Classes="switchrow" ColumnDefinitions="*,Auto">
+              <TextBlock Text="{DynamicResource CollageBold}" VerticalAlignment="Center" />
+              <ToggleSwitch Grid.Column="1" IsChecked="{Binding TextBold}" />
+            </Grid>
+            <Grid Classes="switchrow" ColumnDefinitions="*,Auto">
+              <TextBlock Text="{DynamicResource CollageShadow}" VerticalAlignment="Center" />
+              <ToggleSwitch Grid.Column="1" IsChecked="{Binding TextShadow}" />
+            </Grid>
+            <TextBlock Text="{DynamicResource CollageActiveColor}" Classes="sub" />
+            <Border Classes="swatch" Background="{Binding TextColorBrush}" HorizontalAlignment="Left" />
+            <Border Classes="sectionline" Margin="0,6,0,4" />
+            <TextBlock Text="{DynamicResource CollagePresets}" Classes="sub" />
+            <ItemsControl ItemsSource="{Binding Swatches}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ColorSwatch">
+                  <Button Classes="swatchbtn" Command="{Binding $parent[Window].((vm:CollageViewModel)DataContext).SetTextColorCommand}" CommandParameter="{Binding Hex}">
+                    <Border Classes="swatch" Background="{Binding Brush}" />
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Classes="sectionline" Margin="0,2,0,4" />
+            <TextBlock Text="{DynamicResource CollageCustomColor}" Classes="sub" />
+            <ColorPicker Color="{Binding TextColorValue}" IsAlphaVisible="False" />
+            <Button Command="{Binding DeleteTextCommand}" HorizontalAlignment="Stretch" Margin="0,8,0,0">
+              <ctl:IconLabel Icon="{StaticResource IconDeleteOutline}" Text="{DynamicResource CollageDeleteText}" />
+            </Button>
+          </StackPanel>
+
+          <!-- Layers: free layout pictures and texts -->
+          <StackPanel IsVisible="{Binding CanArrange}" Spacing="6">
+            <Border Classes="sectionline" />
+            <TextBlock Text="{DynamicResource CollageLayers}" Classes="section" />
+            <UniformGrid Classes="panelbtns" Columns="2" ColumnSpacing="6" RowSpacing="6">
+              <Button Command="{Binding BringForwardCommand}"  ToolTip.Tip="Ctrl+↑">
+                <ctl:IconLabel Icon="{StaticResource IconArrangeBringForward}" Text="{DynamicResource CollageForward}" />
+              </Button>
+              <Button Command="{Binding SendBackwardCommand}"  ToolTip.Tip="Ctrl+↓">
+                <ctl:IconLabel Icon="{StaticResource IconArrangeSendBackward}" Text="{DynamicResource CollageBackward}" />
+              </Button>
+              <Button Command="{Binding BringToFrontCommand}"  ToolTip.Tip="Ctrl+Shift+↑">
+                <ctl:IconLabel Icon="{StaticResource IconArrangeBringToFront}" Text="{DynamicResource CollageToFront}" />
+              </Button>
+              <Button Command="{Binding SendToBackCommand}"  ToolTip.Tip="Ctrl+Shift+↓">
+                <ctl:IconLabel Icon="{StaticResource IconArrangeSendToBack}" Text="{DynamicResource CollageToBack}" />
+              </Button>
+            </UniformGrid>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+
+    <!-- Canvas -->
+    <Panel Background="{DynamicResource BrushCanvas}">
+      <ctl:CollageCanvas x:Name="Canvas" Accent="{DynamicResource BrushAccent}" />
+      <Border x:Name="ToastBorder" IsVisible="False" Classes="card" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,20" Padding="14,8">
+        <TextBlock x:Name="ToastText" />
+      </Border>
+    </Panel>
+  </DockPanel>
+</Window>

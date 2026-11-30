@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PICTUREit.App.ViewModels"
+             x:Class="PICTUREit.App.Views.ResizeDialog"
+             x:DataType="vm:ResizeViewModel">
+  <StackPanel Spacing="12">
+    <StackPanel Orientation="Horizontal" Spacing="20" HorizontalAlignment="Center">
+      <RadioButton GroupName="unit" IsChecked="{Binding UsePixels}" Content="{DynamicResource ResizePixels}" />
+      <RadioButton GroupName="unit" IsChecked="{Binding UsePercent}" Content="{DynamicResource ResizePercent}" />
+    </StackPanel>
+
+    <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="8" IsVisible="{Binding UsePixels}">
+      <StackPanel Spacing="4">
+        <TextBlock Text="{DynamicResource ResizeWidth}" Classes="small muted" />
+        <NumericUpDown Value="{Binding Width}" Minimum="1" Maximum="65535" FormatString="0" />
+      </StackPanel>
+      <ToggleButton Grid.Column="1" Classes="icon" IsChecked="{Binding KeepAspect}" VerticalAlignment="Bottom" ToolTip.Tip="{DynamicResource TipKeepAspect}">
+        <PathIcon Data="{StaticResource IconLinkVariant}" />
+      </ToggleButton>
+      <StackPanel Grid.Column="2" Spacing="4">
+        <TextBlock Text="{DynamicResource ResizeHeight}" Classes="small muted" />
+        <NumericUpDown Value="{Binding Height}" Minimum="1" Maximum="65535" FormatString="0" />
+      </StackPanel>
+    </Grid>
+
+    <StackPanel Spacing="4" IsVisible="{Binding UsePercent}">
+      <TextBlock Text="{DynamicResource ResizePercent}" Classes="small muted" />
+      <NumericUpDown Value="{Binding Percent}" Minimum="1" Maximum="1000" Increment="5" FormatString="0.#" />
+    </StackPanel>
+
+    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
+      <TextBlock Text="{DynamicResource ResizePowerOfTwo}" VerticalAlignment="Center" />
+      <ToggleSwitch IsChecked="{Binding PowerOfTwo}" VerticalAlignment="Center" />
+    </StackPanel>
+
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+      <StackPanel Spacing="4">
+        <TextBlock Text="{DynamicResource ResizeInterpolation}" Classes="small muted" />
+        <ComboBox ItemsSource="{Binding Interpolations}" SelectedItem="{Binding Interpolation}" HorizontalAlignment="Stretch" MinWidth="0">
+          <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+        </ComboBox>
+      </StackPanel>
+      <StackPanel Grid.Column="1" Spacing="4">
+        <TextBlock Text="{DynamicResource ResizeFileType}" Classes="small muted" />
+        <ComboBox ItemsSource="{Binding Formats}" SelectedItem="{Binding Format}" HorizontalAlignment="Stretch" MinWidth="0">
+          <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+        </ComboBox>
+      </StackPanel>
+    </Grid>
+
+    <StackPanel Spacing="2" IsVisible="{Binding HasQuality}">
+      <TextBlock Text="{Binding QualityText}" Classes="small muted" />
+      <Slider Minimum="1" Maximum="100" Value="{Binding Quality}" TickFrequency="1" IsSnapToTickEnabled="True" />
+    </StackPanel>
+
+    <Border Classes="hdivider" />
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="4">
+      <TextBlock Text="{DynamicResource ResizeCurrent}" Classes="muted" />
+      <TextBlock Grid.Column="1" Text="{Binding CurrentText}" />
+      <TextBlock Grid.Row="1" Text="{DynamicResource ResizeNew}" Classes="muted" />
+      <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding NewText}" FontWeight="SemiBold" />
+    </Grid>
+  </StackPanel>
+</UserControl>

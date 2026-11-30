@@ -1,0 +1,51 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctl="using:PICTUREit.App.Controls"
+        x:Class="PICTUREit.App.Views.SlideshowWindow"
+        Title="{DynamicResource SlideTitle}"
+        Icon="/Assets/pictureit.ico"
+        Background="Black"
+        Width="1280" Height="720"
+        WindowStartupLocation="CenterOwner">
+  <Window.Styles>
+    <Style Selector="Border#Bar">
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.25" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Border#Bar Button, Border#Bar ToggleButton">
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+  </Window.Styles>
+  <Panel>
+    <ctl:SlideshowView x:Name="Player" />
+
+    <!-- Control bar: shows on mouse movement, hides after a moment -->
+    <Border x:Name="Bar" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,28" Padding="10,6"
+            CornerRadius="999" Background="#B0101010" Opacity="0">
+      <StackPanel Orientation="Horizontal" Spacing="4">
+        <Button Classes="icon" x:Name="PrevButton" ToolTip.Tip="{DynamicResource SlidePrev}">
+          <PathIcon Data="{StaticResource IconChevronLeft}" />
+        </Button>
+        <Button Classes="icon" x:Name="PlayButton" ToolTip.Tip="{DynamicResource SlidePause}">
+          <Panel>
+            <PathIcon x:Name="PauseIcon" Data="{StaticResource IconPause}" />
+            <PathIcon x:Name="PlayIcon" Data="{StaticResource IconPlay}" IsVisible="False" />
+          </Panel>
+        </Button>
+        <Button Classes="icon" x:Name="NextButton" ToolTip.Tip="{DynamicResource SlideNext}">
+          <PathIcon Data="{StaticResource IconChevronRight}" />
+        </Button>
+        <TextBlock x:Name="Counter" Foreground="White" VerticalAlignment="Center" Margin="10,0" FontSize="13" MinWidth="64" TextAlignment="Center" />
+        <Button Classes="icon" x:Name="FullButton" ToolTip.Tip="F11">
+          <PathIcon Data="{StaticResource IconFullscreen}" />
+        </Button>
+        <Button Classes="icon" x:Name="CloseButton" ToolTip.Tip="{DynamicResource SlideClose}">
+          <PathIcon Data="{StaticResource IconClose}" />
+        </Button>
+      </StackPanel>
+    </Border>
+  </Panel>
+</Window>

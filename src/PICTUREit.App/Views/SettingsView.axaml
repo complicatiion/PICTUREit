@@ -1,0 +1,685 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PICTUREit.App.ViewModels"
+             xmlns:ctl="using:PICTUREit.App.Controls"
+             x:Class="PICTUREit.App.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+  <UserControl.Styles>
+    <!-- All settings buttons share one fixed width -->
+    <Style Selector="Button.std">
+      <Setter Property="Width" Value="180" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <!-- Dropdowns and inputs as wide as the buttons -->
+    <Style Selector="ComboBox.std, NumericUpDown.std, TextBox.std">
+      <Setter Property="Width" Value="180" />
+    </Style>
+    <Style Selector="Grid.setting > StackPanel.label > TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="CheckBox.format">
+      <Setter Property="Width" Value="250" />
+      <Setter Property="Margin" Value="0,2,8,2" />
+    </Style>
+  </UserControl.Styles>
+
+  <ScrollViewer>
+    <StackPanel MaxWidth="860" Margin="24,20,24,40" Spacing="16">
+
+      <!-- Policies active -->
+      <Border Classes="pill warn" IsVisible="{Binding HasPolicies}" HorizontalAlignment="Left" Padding="12,6" ToolTip.Tip="{Binding PolicyText}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <PathIcon Data="{StaticResource IconShieldLockOutline}" />
+          <TextBlock Text="{Binding PolicyShort}" />
+        </StackPanel>
+      </Border>
+
+      <!-- ============================================================ Quick settings -->
+      <Border Classes="card">
+        <StackPanel>
+          <StackPanel Classes="cardheader">
+            <PathIcon Data="{StaticResource IconStarFourPoints}" />
+            <TextBlock Text="{DynamicResource SetQuick}" />
+            <ctl:HintIcon Text="{DynamicResource SetQuickHint}" />
+          </StackPanel>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <TextBlock Classes="label" Text="{DynamicResource SetTheme}" VerticalAlignment="Center" />
+            <ComboBox Classes="std value" ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding Theme}" IsEnabled="{Binding ThemeEnabled}">
+              <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <TextBlock Classes="label" Text="{DynamicResource SetWheel}" VerticalAlignment="Center" />
+            <ComboBox Classes="std value" ItemsSource="{Binding WheelChoices}" SelectedItem="{Binding Wheel}" IsEnabled="{Binding Enabled[MouseWheel]}">
+              <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <TextBlock Classes="label" Text="{DynamicResource SetHints}" VerticalAlignment="Center" />
+            <ToggleSwitch Classes="value" IsChecked="{Binding ShowHints}" IsEnabled="{Binding Enabled[ShowHints]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <TextBlock Classes="label" Text="{DynamicResource SetAnimations}" VerticalAlignment="Center" />
+            <ToggleSwitch Classes="value" IsChecked="{Binding Animations}" IsEnabled="{Binding Enabled[Animations]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <TextBlock Classes="label" Text="{DynamicResource SetConfirmOverwrite}" VerticalAlignment="Center" />
+            <ToggleSwitch Classes="value" IsChecked="{Binding ConfirmOverwrite}" IsEnabled="{Binding Enabled[ConfirmOverwrite]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <TextBlock Classes="label" Text="{DynamicResource SetAdvancedTools}" VerticalAlignment="Center" />
+            <ToggleSwitch Classes="value" IsChecked="{Binding AdvancedTools}" IsEnabled="{Binding Enabled[AdvancedTools]}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- ============================================================ Appearance -->
+      <Border Classes="card">
+        <StackPanel>
+          <StackPanel Classes="cardheader">
+            <PathIcon Data="{StaticResource IconThemeLightDark}" />
+            <TextBlock Text="{DynamicResource SetAppearance}" />
+          </StackPanel>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal">
+              <TextBlock Text="{DynamicResource SetLanguage}" />
+            </StackPanel>
+            <ComboBox Classes="std value" ItemsSource="{Binding LanguageChoices}" SelectedItem="{Binding Language}" IsEnabled="{Binding LanguageEnabled}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:IChoice">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <ctl:FlagIcon Code="{Binding Tag}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal">
+              <TextBlock Text="{DynamicResource SetTheme}" />
+            </StackPanel>
+            <ComboBox Classes="std value" ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding Theme}" IsEnabled="{Binding ThemeEnabled}">
+              <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal">
+              <TextBlock Text="{DynamicResource SetWindowsAccent}" />
+            </StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding UseWindowsAccent}" IsEnabled="{Binding AccentEnabled}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal">
+              <TextBlock Text="{DynamicResource SetTransparency}" />
+              <ctl:HintIcon Text="{DynamicResource SetTransparencyHint}" />
+            </StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding TransparencyEffects}" IsEnabled="{Binding TransparencyEnabled}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal">
+              <TextBlock Text="{DynamicResource SetAnimations}" />
+              <ctl:HintIcon Text="{DynamicResource SetAnimationsHint}" />
+            </StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding Animations}" IsEnabled="{Binding Enabled[Animations]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal">
+              <TextBlock Text="{DynamicResource SetHints}" />
+            </StackPanel>
+            <StackPanel Classes="value" Orientation="Horizontal" Spacing="12">
+              <Button Classes="std" Command="{Binding ShowHintsAgainCommand}" IsVisible="{Binding HasDismissedHints}" ToolTip.Tip="{DynamicResource TipShowHintsAgain}">
+                <ctl:IconLabel Icon="{StaticResource IconRestore}" Text="{DynamicResource BtnShowHintsAgain}" />
+              </Button>
+              <ToggleSwitch IsChecked="{Binding ShowHints}" IsEnabled="{Binding Enabled[ShowHints]}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- ============================================================ Interface elements -->
+      <Border Classes="card">
+        <StackPanel>
+          <StackPanel Classes="cardheader">
+            <PathIcon Data="{StaticResource IconEyeOutline}" />
+            <TextBlock Text="{DynamicResource SetUiElements}" />
+            <ctl:HintIcon Text="{DynamicResource SetUiElementsHint}" />
+          </StackPanel>
+          <ItemsControl ItemsSource="{Binding UiElements}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:UiElementSwitch">
+                <Grid Classes="setting" ColumnDefinitions="*,Auto">
+                  <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{Binding Label}" /></StackPanel>
+                  <ToggleSwitch Classes="value" IsChecked="{Binding IsOn}" IsEnabled="{Binding IsEnabled}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <!-- ============================================================ Viewer -->
+      <Border Classes="card">
+        <StackPanel>
+          <StackPanel Classes="cardheader">
+            <PathIcon Data="{StaticResource IconImageMultipleOutline}" />
+            <TextBlock Text="{DynamicResource SetViewer}" />
+          </StackPanel>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SetWheel}" /></StackPanel>
+            <ComboBox Classes="std value" ItemsSource="{Binding WheelChoices}" SelectedItem="{Binding Wheel}" IsEnabled="{Binding Enabled[MouseWheel]}">
+              <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal">
+              <TextBlock Text="{DynamicResource SetGalleryFolder}" />
+              <ctl:HintIcon Text="{DynamicResource SetGalleryFolderHint}" />
+            </StackPanel>
+            <ComboBox Classes="std value" ItemsSource="{Binding GalleryFolderChoices}" SelectedItem="{Binding GalleryFolderChoice}" IsEnabled="{Binding Enabled[GalleryFolder]}">
+              <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding IsCustomGalleryFolder}">
+            <Border Classes="pill" HorizontalAlignment="Right" VerticalAlignment="Center" IsVisible="{Binding GalleryFolderPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Text="{Binding GalleryFolderPath}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding GalleryFolderPath}" />
+            </Border>
+            <Button Grid.Column="1" Classes="std value" Command="{Binding ChooseGalleryFolderCommand}" IsEnabled="{Binding Enabled[GalleryFolder]}">
+              <ctl:IconLabel Icon="{StaticResource IconFolderOpenOutline}" Text="{DynamicResource BtnChooseFolder}" />
+            </Button>
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal">
+              <TextBlock Text="{DynamicResource SetPixelated}" />
+              <ctl:HintIcon Text="{DynamicResource SetPixelatedHint}" />
+            </StackPanel>
+            <ComboBox Classes="std value" ItemsSource="{Binding PixelChoices}" SelectedItem="{Binding Pixelated}" IsEnabled="{Binding Enabled[PixelatedZoomThreshold]}">
+              <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SetChecker}" /></StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding ShowCheckerboard}" IsEnabled="{Binding Enabled[ShowCheckerboard]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SetCheckerSize}" /></StackPanel>
+            <NumericUpDown Classes="std value" Value="{Binding CheckerSize}" Minimum="4" Maximum="64" Increment="2" FormatString="0" IsEnabled="{Binding Enabled[CheckerSize]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SetEnlarge}" /></StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding EnlargeSmallImages}" IsEnabled="{Binding Enabled[EnlargeSmallImages]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SetLoop}" /></StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding LoopNavigation}" IsEnabled="{Binding Enabled[LoopNavigation]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SetPreload}" /></StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding PreloadNeighbors}" IsEnabled="{Binding Enabled[PreloadNeighbors]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SetConfirmDelete}" /></StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding ConfirmDelete}" IsEnabled="{Binding Enabled[ConfirmDelete]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SetSaveRotation}" /></StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding SaveRotationImmediately}" IsEnabled="{Binding Enabled[SaveRotationImmediately]}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- ============================================================ Slideshow -->
+      <Border Classes="card">
+        <StackPanel>
+          <StackPanel Classes="cardheader">
+            <PathIcon Data="{StaticResource IconSlideshow}" />
+            <TextBlock Text="{DynamicResource SetSlideshow}" />
+            <ctl:HintIcon Text="{DynamicResource SetSlideshowHint}" />
+          </StackPanel>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal">
+              <TextBlock Text="{DynamicResource SlideDuration}" />
+              <ctl:HintIcon Text="{DynamicResource SlideDurationHint}" />
+            </StackPanel>
+            <NumericUpDown Classes="std value" Value="{Binding SlideDuration}" Minimum="1" Maximum="60" Increment="0.5" FormatString="0.0 s" IsEnabled="{Binding Enabled[SlideDuration]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SlideTransitions}" /></StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding SlideTransitions}" IsEnabled="{Binding Enabled[SlideTransitions]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto" IsVisible="{Binding SlideTransitions}">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SlideTransition}" /></StackPanel>
+            <ComboBox Classes="std value" ItemsSource="{Binding SlideTransitionChoices}" SelectedItem="{Binding SlideTransitionChoice}" IsEnabled="{Binding Enabled[SlideTransition]}">
+              <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto" IsVisible="{Binding SlideTransitions}">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SlideTransitionDuration}" /></StackPanel>
+            <NumericUpDown Classes="std value" Value="{Binding SlideTransitionDuration}" Minimum="0.3" Maximum="2" Increment="0.1" FormatString="0.0 s" IsEnabled="{Binding Enabled[SlideTransitionDuration]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SlideBackground}" /></StackPanel>
+            <ComboBox Classes="std value" ItemsSource="{Binding SlideBackgroundChoices}" SelectedItem="{Binding SlideBackgroundChoice}" IsEnabled="{Binding Enabled[SlideBackground]}">
+              <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal">
+              <TextBlock Text="{DynamicResource SlideKenBurns}" />
+              <ctl:HintIcon Text="{DynamicResource SlideKenBurnsHint}" />
+            </StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding SlideKenBurns}" IsEnabled="{Binding Enabled[SlideKenBurns]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SlideShuffle}" /></StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding SlideShuffle}" IsEnabled="{Binding Enabled[SlideShuffle]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SlideLoop}" /></StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding SlideLoop}" IsEnabled="{Binding Enabled[SlideLoop]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SlideSubfolders}" /></StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding SlideSubfolders}" IsEnabled="{Binding Enabled[SlideSubfolders]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SlideShowName}" /></StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding SlideShowName}" IsEnabled="{Binding Enabled[SlideShowName]}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- ============================================================ Saving -->
+      <Border Classes="card">
+        <StackPanel>
+          <StackPanel Classes="cardheader">
+            <PathIcon Data="{StaticResource IconContentSaveOutline}" />
+            <TextBlock Text="{DynamicResource SetSaving}" />
+          </StackPanel>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SetConfirmOverwrite}" /></StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding ConfirmOverwrite}" IsEnabled="{Binding Enabled[ConfirmOverwrite]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SetKeepDate}" /></StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding KeepFileDate}" IsEnabled="{Binding Enabled[KeepFileDate]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal">
+              <TextBlock Text="{DynamicResource SetLossless}" />
+              <ctl:HintIcon Text="{DynamicResource SetLosslessHint}" />
+            </StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding LosslessJpegRotation}" IsEnabled="{Binding Enabled[LosslessJpegRotation]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SetJpegQuality}" /></StackPanel>
+            <NumericUpDown Classes="std value" Value="{Binding JpegQuality}" Minimum="1" Maximum="100" FormatString="0" IsEnabled="{Binding Enabled[JpegQuality]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SetWebpQuality}" /></StackPanel>
+            <NumericUpDown Classes="std value" Value="{Binding WebpQuality}" Minimum="1" Maximum="100" FormatString="0" IsEnabled="{Binding Enabled[WebpQuality]}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- ============================================================ Copy name (own card, live example) -->
+      <Border Classes="card">
+        <StackPanel>
+          <StackPanel Classes="cardheader">
+            <PathIcon Data="{StaticResource IconContentCopy}" />
+            <TextBlock Text="{DynamicResource SetCopyName}" />
+            <ctl:HintIcon Text="{DynamicResource SetCopySuffixHint}" />
+          </StackPanel>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SetCopySuffix}" /></StackPanel>
+            <TextBox Classes="std value" Text="{Binding CopySuffix}" IsEnabled="{Binding Enabled[CopySuffix]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SetPlaceholders}" /></StackPanel>
+            <StackPanel Classes="value" Orientation="Horizontal" Spacing="8" IsEnabled="{Binding Enabled[CopySuffix]}">
+              <Button Width="106" Command="{Binding InsertPlaceholderCommand}" CommandParameter="{}{date}">
+                <ctl:IconLabel Icon="{StaticResource IconCalendarOutline}" Text="{}{date}" />
+              </Button>
+              <Button Width="106" Command="{Binding InsertPlaceholderCommand}" CommandParameter="{}{time}">
+                <ctl:IconLabel Icon="{StaticResource IconClockOutline}" Text="{}{time}" />
+              </Button>
+            </StackPanel>
+          </Grid>
+          <!-- Live example: exactly as wide as the two placeholder buttons (220), centred under them -->
+          <Border Classes="pill accent" HorizontalAlignment="Right" Width="180" Margin="0,4,0,4" Padding="10,6" IsVisible="{Binding !HasCopySuffixError}"
+                  ToolTip.Tip="{Binding CopySuffixPreview}">
+            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+              <TextBlock Text="{DynamicResource SetExample}" FontWeight="Bold" />
+              <TextBlock Text="{Binding CopySuffixPreview}" FontFamily="{StaticResource MonoFont}" TextTrimming="CharacterEllipsis" MaxWidth="140" />
+            </StackPanel>
+          </Border>
+          <Border Classes="pill warn" HorizontalAlignment="Right" Width="180" Margin="0,4,0,4" Padding="10,6" IsVisible="{Binding HasCopySuffixError}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <PathIcon Data="{StaticResource IconAlertCircleOutline}" />
+              <TextBlock Text="{Binding CopySuffixError}" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Border>
+
+      <!-- ============================================================ File types and default app -->
+      <Border Classes="card">
+        <StackPanel>
+          <StackPanel Classes="cardheader">
+            <PathIcon Data="{StaticResource IconFileMultipleOutline}" />
+            <TextBlock Text="{DynamicResource SetFormats}" />
+            <ctl:HintIcon Text="{DynamicResource SetFormatsHint}" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+            <Button Classes="tool" Command="{Binding SelectFormatsCommand}" CommandParameter="all">
+              <ctl:IconLabel Icon="{StaticResource IconCheckAll}" Text="{DynamicResource FmtAll}" />
+            </Button>
+            <Button Classes="tool" Command="{Binding SelectFormatsCommand}" CommandParameter="recommended">
+              <ctl:IconLabel Icon="{StaticResource IconStarOutline}" Text="{DynamicResource FmtRecommended}" />
+            </Button>
+            <Button Classes="tool" Command="{Binding SelectFormatsCommand}" CommandParameter="alternative">
+              <ctl:IconLabel Icon="{StaticResource IconCubeOutline}" Text="{DynamicResource FmtAlternative}" />
+            </Button>
+            <Button Classes="tool" Command="{Binding SelectFormatsCommand}" CommandParameter="more">
+              <ctl:IconLabel Icon="{StaticResource IconDotsHorizontal}" Text="{DynamicResource FmtMore}" />
+            </Button>
+            <Button Classes="tool" Command="{Binding SelectFormatsCommand}" CommandParameter="none">
+              <ctl:IconLabel Icon="{StaticResource IconCheckboxBlankOutline}" Text="{DynamicResource FmtNone}" />
+            </Button>
+          </StackPanel>
+          <ItemsControl ItemsSource="{Binding FormatGroups}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:FormatGroupItem">
+                <StackPanel>
+                  <TextBlock Text="{Binding Title}" Classes="section" />
+                  <ItemsControl ItemsSource="{Binding Items}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:FormatItem">
+                        <CheckBox Classes="format" IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsAvailable}" ToolTip.Tip="{Binding Extensions}">
+                          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        </CheckBox>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+            <StackPanel Classes="label" Orientation="Horizontal">
+              <TextBlock Text="{DynamicResource SetContextMenu}" />
+              <ctl:HintIcon Text="{DynamicResource SetContextMenuHint}" />
+            </StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding ExplorerContextMenu}" IsEnabled="{Binding Enabled[ExplorerContextMenu]}" />
+          </Grid>
+          <TextBlock Text="{DynamicResource SetContextMenuMachine}" Classes="small muted" TextWrapping="Wrap" IsVisible="{Binding ContextMenuByMachine}" />
+          <StackPanel Classes="actions">
+            <Button Classes="std" Command="{Binding OpenDefaultAppsCommand}">
+              <ctl:IconLabel Icon="{StaticResource IconOpenInNew}" Text="{DynamicResource BtnDefaultApps}" />
+            </Button>
+            <Button Classes="std primary" Command="{Binding ApplyFormatsCommand}">
+              <ctl:IconLabel Icon="{StaticResource IconCheck}" Text="{DynamicResource BtnApply}" />
+            </Button>
+          </StackPanel>
+
+          <Border Classes="hdivider" Margin="0,16,0,8" />
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal">
+              <TextBlock Text="{DynamicResource SetDefaultPolicy}" />
+              <ctl:HintIcon Text="{DynamicResource SetDefaultPolicyHint}" />
+            </StackPanel>
+            <Border Classes="value pill" Classes.accent="{Binding PolicyOurs}" Classes.warn="{Binding PolicyForeign}" Padding="10,4">
+              <TextBlock Text="{Binding PolicyStateText}" />
+            </Border>
+          </Grid>
+          <StackPanel Classes="actions">
+            <Button Classes="std" Command="{Binding RemoveDefaultPolicyCommand}" IsEnabled="{Binding PolicyOurs}">
+              <ctl:IconLabel Icon="{StaticResource IconDeleteOutline}" Text="{DynamicResource BtnRemovePolicy}" />
+            </Button>
+            <Button Classes="std" Command="{Binding SetDefaultPolicyCommand}" IsEnabled="{Binding !PolicyForeign}">
+              <ctl:IconLabel Icon="{StaticResource IconShieldAccountOutline}" Text="{DynamicResource BtnSetPolicy}" />
+            </Button>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- ============================================================ Extended analysis -->
+      <Border Classes="card">
+        <StackPanel>
+          <StackPanel Classes="cardheader">
+            <PathIcon Data="{StaticResource IconMicroscope}" />
+            <TextBlock Text="{DynamicResource SetAdvanced}" />
+          </StackPanel>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal">
+              <TextBlock Text="{DynamicResource SetAdvancedTools}" />
+              <ctl:HintIcon Text="{DynamicResource SetAdvancedHint}" />
+            </StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding AdvancedTools}" IsEnabled="{Binding Enabled[AdvancedTools]}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- ============================================================ Performance & terminal server -->
+      <Border Classes="card">
+        <StackPanel>
+          <StackPanel Classes="cardheader">
+            <PathIcon Data="{StaticResource IconRemoteDesktop}" />
+            <TextBlock Text="{DynamicResource SetPerformance}" />
+            <Border Classes="pill accent" IsVisible="{Binding IsRemote}" Margin="4,0,0,0">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Data="{StaticResource IconRemoteDesktop}" />
+                <TextBlock Text="{DynamicResource SessionRemotePill}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal">
+              <TextBlock Text="{DynamicResource SetHardware}" />
+              <ctl:HintIcon Text="{DynamicResource SetHardwareHint}" />
+            </StackPanel>
+            <ComboBox Classes="std value" ItemsSource="{Binding HardwareChoices}" SelectedItem="{Binding Hardware}" IsEnabled="{Binding Enabled[HardwareAcceleration]}">
+              <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+          <Border Classes="pill warn" HorizontalAlignment="Left" IsVisible="{Binding RestartHint}" Margin="0,4">
+            <TextBlock Text="{DynamicResource SetRestartHint}" />
+          </Border>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SetReduceRemote}" /><ctl:HintIcon Text="{DynamicResource SetReduceRemoteHint}" /></StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding ReduceEffectsInRemoteSession}" IsEnabled="{Binding Enabled[ReduceEffectsInRemoteSession]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal">
+              <TextBlock Text="{DynamicResource SetCacheLimit}" />
+              <ctl:HintIcon Text="{DynamicResource SetCacheHint}" />
+            </StackPanel>
+            <NumericUpDown Classes="std value" Value="{Binding CacheLimitMB}" Minimum="0" Maximum="100000" Increment="64" FormatString="0" IsEnabled="{Binding Enabled[CacheLimitMB]}" />
+          </Grid>
+          <!-- Clear cache, below it measure; the size pill left of them -->
+          <StackPanel Classes="actions">
+            <Border Classes="pill" IsVisible="{Binding HasCacheSize}" VerticalAlignment="Bottom" Padding="10,4" Margin="0,0,0,4">
+              <TextBlock Text="{Binding CacheSizeText}" />
+            </Border>
+            <StackPanel Spacing="8">
+              <Button Classes="std" Command="{Binding ClearCacheCommand}">
+                <ctl:IconLabel Icon="{StaticResource IconBroom}" Text="{DynamicResource BtnClearCache}" />
+              </Button>
+              <Button Classes="std" Command="{Binding MeasureCacheCommand}">
+                <ctl:IconLabel Icon="{StaticResource IconDatabaseOutline}" Text="{DynamicResource BtnMeasureCache}" />
+              </Button>
+            </StackPanel>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- ============================================================ Error analysis (log, crash reports) -->
+      <Border Classes="card">
+        <StackPanel>
+          <StackPanel Classes="cardheader">
+            <PathIcon Data="{StaticResource IconBugOutline}" />
+            <TextBlock Text="{DynamicResource SetDiagnostics}" />
+            <ctl:HintIcon Text="{DynamicResource SetDiagnosticsHint}" />
+          </StackPanel>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal">
+              <TextBlock Text="{DynamicResource SetLogEnabled}" />
+              <ctl:HintIcon Text="{DynamicResource SetLogEnabledHint}" />
+            </StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding LogEnabled}" IsEnabled="{Binding Enabled[LogEnabled]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal">
+              <TextBlock Text="{DynamicResource SetLogVerbose}" />
+              <ctl:HintIcon Text="{DynamicResource SetLogVerboseHint}" />
+            </StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding LogVerbose}" IsEnabled="{Binding LogVerboseEnabled}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal">
+              <TextBlock Text="{DynamicResource SetCrashReports}" />
+              <ctl:HintIcon Text="{DynamicResource SetCrashReportsHint}" />
+            </StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding CrashReports}" IsEnabled="{Binding Enabled[CrashReports]}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <TextBlock Classes="label" Text="{DynamicResource SetLogFiles}" VerticalAlignment="Center" />
+            <StackPanel Classes="value" Orientation="Horizontal" Spacing="8">
+              <Border Classes="pill" VerticalAlignment="Center" IsVisible="{Binding LogDeleteText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding LogDeleteText}" />
+              </Border>
+              <Button Classes="std" Command="{Binding DeleteLogsCommand}">
+                <ctl:IconLabel Icon="{StaticResource IconDeleteOutline}" Text="{DynamicResource BtnDeleteLogs}" />
+              </Button>
+            </StackPanel>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- ============================================================ Updates (opt-in) -->
+      <Border Classes="card">
+        <StackPanel>
+          <StackPanel Classes="cardheader">
+            <PathIcon Data="{StaticResource IconUpdate}" />
+            <TextBlock Text="{DynamicResource SetUpdates}" />
+            <ctl:HintIcon Text="{DynamicResource SetUpdatesHint}" />
+          </StackPanel>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SetUpdateCheck}" /></StackPanel>
+            <ToggleSwitch Classes="value" IsChecked="{Binding UpdateCheck}" IsEnabled="{Binding UpdateCheckEnabled}" />
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Classes="label" Orientation="Horizontal"><TextBlock Text="{DynamicResource SetUpdateVersion}" /></StackPanel>
+            <StackPanel Classes="value" Spacing="6" HorizontalAlignment="Right">
+              <Button Classes="std" Command="{Binding CheckUpdatesCommand}">
+                <ctl:IconLabel Icon="{StaticResource IconRefresh}" Text="{DynamicResource BtnCheckUpdates}" />
+              </Button>
+              <Border Classes="pill" Width="180" IsVisible="{Binding UpdateText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding UpdateText}" TextWrapping="Wrap" TextAlignment="Center" />
+              </Border>
+              <Button Classes="std primary" Command="{Binding OpenUrlCommand}" CommandParameter="{Binding UpdateUrl}"
+                      IsVisible="{Binding UpdateUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <ctl:IconLabel Icon="{StaticResource IconGithub}" Text="{DynamicResource BtnOpenRelease}" />
+              </Button>
+            </StackPanel>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- ============================================================ Keyboard shortcuts -->
+      <Border Classes="card">
+        <StackPanel>
+          <StackPanel Classes="cardheader">
+            <PathIcon Data="{StaticResource IconKeyboardOutline}" />
+            <TextBlock Text="{DynamicResource SetShortcuts}" />
+          </StackPanel>
+          <ItemsControl ItemsSource="{Binding ShortcutGroups}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ShortcutGroup">
+                <StackPanel Margin="0,0,16,12" Spacing="3">
+                  <TextBlock Text="{Binding Title}" Classes="infoheader" />
+                  <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:ShortcutRow">
+                        <Grid ColumnDefinitions="176,*" Margin="0,1">
+                          <Border Classes="keycap" VerticalAlignment="Center"><TextBlock Text="{Binding Keys}" /></Border>
+                          <TextBlock Grid.Column="1" Text="{Binding Text}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="8,0,0,0" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <!-- ============================================================ Locations (path pills) -->
+      <Border Classes="card">
+        <StackPanel>
+          <StackPanel Classes="cardheader">
+            <PathIcon Data="{StaticResource IconFolderOutline}" />
+            <TextBlock Text="{DynamicResource SetLocations}" />
+            <ctl:HintIcon Text="{DynamicResource SetLocationsHint}" />
+          </StackPanel>
+          <ItemsControl ItemsSource="{Binding Locations}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:LocationItem">
+                <ctl:PathPill Label="{Binding Label}" Path="{Binding Path}"
+                              OpenCommand="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).OpenLocationCommand}"
+                              CopyCommand="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).CopyLocationCommand}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <!-- ============================================================ About -->
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+            <Image Source="/Assets/logo.png" Width="52" Height="52" RenderOptions.BitmapInterpolationMode="HighQuality" />
+            <!-- Name with version and license pills on one line -->
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal" Spacing="10">
+              <TextBlock Text="PICTUREit" Classes="h2" VerticalAlignment="Center" />
+              <Border Classes="pill accent" VerticalAlignment="Center"><TextBlock Text="{Binding VersionText}" /></Border>
+              <Border Classes="pill" VerticalAlignment="Center"><TextBlock Text="{DynamicResource AboutMit}" /></Border>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <Button Classes="std" Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/complicatiion/PICTUREit">
+                <ctl:IconLabel Icon="{StaticResource IconGithub}" Text="GitHub" />
+              </Button>
+              <Button Classes="std" Command="{Binding OpenUrlCommand}" CommandParameter="https://sksdesign.de">
+                <ctl:IconLabel Icon="{StaticResource IconWeb}" Text="sksdesign.de" />
+              </Button>
+            </StackPanel>
+          </Grid>
+          <TextBlock Text="© 2026 sksdesign | complicatiion" Classes="small muted" />
+          <TextBlock Text="{DynamicResource AboutLicenses}" Classes="section" />
+          <ItemsControl ItemsSource="{Binding Licenses}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:LicenseLink">
+                <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,2" MinHeight="32">
+                  <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                  <Border Grid.Column="1" Classes="pill" Margin="12,0"><TextBlock Text="{Binding License}" /></Border>
+                  <Button Grid.Column="2" Classes="icon small" Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).OpenLicenseCommand}"
+                          CommandParameter="{Binding}" ToolTip.Tip="{DynamicResource TipOpenLicense}">
+                    <PathIcon Data="{StaticResource IconLicense}" />
+                  </Button>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
