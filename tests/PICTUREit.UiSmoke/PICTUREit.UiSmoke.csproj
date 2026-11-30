@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Headless UI smoke test (no window, no GPU): drives the real app through viewing, gallery, editing (fast slider drags,
+    all blur modes, crop drag and wheel, focus area), saving a copy and the settings. Fails on any unhandled error,
+    error toast or hang. Run it with "dotnet run" in tests/PICTUREit.UiSmoke (see docs/nfo/BUILD.md).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <SelfContained>false</SelfContained>
+    <RuntimeIdentifier Condition="'$(OS)' == 'Windows_NT'">win-x64</RuntimeIdentifier>
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Condition="'$(OS)' != 'Windows_NT'" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" Condition="'$(OS)' != 'Windows_NT'" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\PICTUREit.App\PICTUREit.App.csproj" />
+  </ItemGroup>
+
+</Project>
